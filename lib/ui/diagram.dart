@@ -46,24 +46,26 @@ class MethodDiagramViewerState extends State<MethodDiagramViewer>
       return Expanded(
         child: Container(
           decoration: BoxDecoration(color: bgColor),
-
-          child: InkWell(
-            onTap: () {
-              setState(() {
-                focusBell = focusBell == n ? null : n;
-              });
-            },
-            child: SafeArea(
-              child: Container(
-                alignment: .center,
-                height: 64,
-                child: Text(
-                  placeBellChars[n],
-                  style: context.textTheme.headlineLarge?.copyWith(
-                    fontWeight: .bold,
-                    color: focusBell == n
-                        ? textColourOn(bgColor)
-                        : MethodPainter.color(i),
+          child: Material(
+            type: .transparency,
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  focusBell = focusBell == n ? null : n;
+                });
+              },
+              child: SafeArea(
+                child: Container(
+                  alignment: .center,
+                  height: 64,
+                  child: Text(
+                    placeBellChars[n],
+                    style: context.textTheme.headlineLarge?.copyWith(
+                      fontWeight: .bold,
+                      color: focusBell == n
+                          ? textColourOn(bgColor)
+                          : MethodPainter.color(i),
+                    ),
                   ),
                 ),
               ),

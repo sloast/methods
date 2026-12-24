@@ -40,9 +40,8 @@ class MethodDiagramViewerState extends State<MethodDiagramViewer>
   Widget build(BuildContext context) {
     final grid = _tabController.index == 0;
 
-    final focusButtons = widget.parsedMethod.insideBells.indexed.map((t) {
-      final (i, n) = t;
-      final bgColor = MethodPainter.color(i, bg: focusBell != n);
+    final focusButtons = widget.parsedMethod.insideBells.map((n) {
+      final bgColor = MethodPainter.color(n, bg: focusBell != n);
       return Expanded(
         child: Container(
           decoration: BoxDecoration(color: bgColor),
@@ -64,7 +63,7 @@ class MethodDiagramViewerState extends State<MethodDiagramViewer>
                       fontWeight: .bold,
                       color: focusBell == n
                           ? textColourOn(bgColor)
-                          : MethodPainter.color(i),
+                          : MethodPainter.color(n),
                     ),
                   ),
                 ),
@@ -256,6 +255,7 @@ class MethodPainter extends CustomPainter {
   final ColorScheme colorScheme;
 
   static final colors = [
+    Colors.red,
     Colors.blue,
     Colors.green,
     Colors.amber,
@@ -268,7 +268,6 @@ class MethodPainter extends CustomPainter {
     Colors.indigo,
     Colors.purple,
     Colors.brown,
-    Colors.red,
     Colors.lime,
     Colors.pink,
     Colors.deepOrange,
@@ -416,21 +415,21 @@ class MethodPainter extends CustomPainter {
 
     if (showUnfocused) {
       paint.strokeWidth = thinStroke;
-      for (final (i, n) in insideBells.indexed.where((e) => !focus(e.$2))) {
-        paint.color = color(i, bg: true);
+      for (final n in insideBells.where((e) => !focus(e))) {
+        paint.color = color(n, bg: true);
         drawBlueline(n);
       }
     }
 
     paint.strokeWidth = thickStroke;
-    for (final (i, n) in insideBells.indexed.where((e) => focus(e.$2))) {
-      paint.color = color(i);
+    for (final n in insideBells.where(focus)) {
+      paint.color = color(n);
       drawBlueline(n);
     }
   }
 
-  static Color color(int i, {bool bg = false}) =>
-      bg ? Color.lerp(colors[i], Colors.grey.shade800, .8)! : colors[i];
+  static Color color(int n, {bool bg = false}) =>
+      bg ? Color.lerp(colors[n], Colors.grey.shade800, .8)! : colors[n];
 
   @override
   bool shouldRepaint(MethodPainter oldDelegate) {

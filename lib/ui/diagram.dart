@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:methods/core/method.dart';
+import 'package:methods/util/util.dart';
 
 class MethodDiagram extends StatefulWidget {
   const MethodDiagram({super.key, required this.parsedMethod});
@@ -15,12 +16,13 @@ class MethodDiagram extends StatefulWidget {
 
 class MethodDiagramState extends State<MethodDiagram>
     with SingleTickerProviderStateMixin {
-  static const List<Tab> tabs = [Tab(text: "Line"), Tab(text: "Grid")];
+  static const List<Tab> tabs = [Tab(text: "Grid"), Tab(text: "Line")];
 
   late TabController _tabController;
 
   double scale = 1;
   double scaleOffset = 1;
+  int? focusBell;
 
   @override
   void initState() {
@@ -37,14 +39,61 @@ class MethodDiagramState extends State<MethodDiagram>
   @override
   Widget build(BuildContext context) {
     final parsedMethod = widget.parsedMethod;
-    final grid = _tabController.index == 1;
+    final grid = _tabController.index == 0;
     final course = grid
         ? parsedMethod.rows.toList()
         : parsedMethod.plainCourse.toList();
     final huntBells = parsedMethod.huntBells;
     final insideBells = grid
         ? parsedMethod.insideBells
+        : focusBell != null
+        ? [focusBell!]
         : [parsedMethod.stage - 1];
+
+    final focusButtons = parsedMethod.insideBells.indexed.map((t) {
+      final (i, n) = t;
+      final bgColor = MethodPainter.color(i, bg: focusBell != n);
+      return Expanded(
+        child: InkWell(
+          onTap: () {
+            setState(() {
+              focusBell = focusBell == n ? null : n;
+            });
+          },
+          child: Container(
+            decoration: BoxDecoration(color: bgColor),
+            child: SafeArea(
+              child: Container(
+                alignment: .center,
+                height: 64,
+                child: Text(
+                  placeBellChars[n],
+                  style: context.textTheme.headlineLarge?.copyWith(
+                    fontWeight: .bold,
+                    color: focusBell == n
+                        ? textColourOn(bgColor)
+                        : MethodPainter.color(i),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }).toList();
+
+    final diagram = Container(
+      alignment: .topCenter,
+      child: DiagramContainer(
+        method: course,
+        huntBells: huntBells,
+        insideBells: insideBells,
+        leadLength: parsedMethod.length,
+        drawNums: true,
+        scale: scale,
+        focusBell: focusBell,
+      ),
+    );
 
     return Column(
       children: [
@@ -56,42 +105,27 @@ class MethodDiagramState extends State<MethodDiagram>
           tabs: tabs,
         ),
         Expanded(
-          child: ListView(
-            padding: .all(20),
-            children: [
-              GestureDetector(
-                onScaleStart: (d) {
-                  scaleOffset = scale - 1;
-                },
-                onScaleUpdate: (d) {
-                  setState(() {
-                    scale = clampDouble(
-                      d.verticalScale + scaleOffset,
-                      0.2,
-                      1.0,
-                    );
-                  });
-                },
-                onScaleEnd: (d) {},
-                onDoubleTap: () {
-                  setState(() {
-                    scale = scale > 0.8 ? 0.25 : 1.0;
-                  });
-                },
-                child: Center(
-                  child: DiagramContainer(
-                    method: course,
-                    huntBells: huntBells,
-                    insideBells: insideBells,
-                    leadLength: parsedMethod.length,
-                    drawNums: true,
-                    scale: scale,
-                  ),
-                ),
-              ),
-            ],
+          child: GestureDetector(
+            onScaleStart: (d) {
+              scaleOffset = scale - 1;
+            },
+            onScaleUpdate: (d) {
+              setState(() {
+                scale = clampDouble(d.verticalScale + scaleOffset, 0.2, 1.0);
+              });
+            },
+            onScaleEnd: (d) {},
+            onDoubleTap: () {
+              setState(() {
+                scale = scale > 0.8 ? 0.25 : 1.0;
+              });
+            },
+            child: grid
+                ? diagram
+                : ListView(padding: .all(16), children: [diagram]),
           ),
         ),
+        Row(children: focusButtons),
       ],
     );
   }
@@ -108,6 +142,7 @@ class DiagramContainer extends StatelessWidget {
     this.drawLeadEnds = true,
     this.hideTreble = false,
     this.scale = 1.0,
+    this.focusBell,
   });
 
   final List<List<int>> method;
@@ -118,6 +153,7 @@ class DiagramContainer extends StatelessWidget {
   final bool drawLeadEnds;
   final bool hideTreble;
   final double scale;
+  final int? focusBell;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +174,7 @@ class DiagramContainer extends StatelessWidget {
             hideTreble: hideTreble,
             alpha: scale,
             colorScheme: Theme.of(context).colorScheme,
+            focusBell: focusBell,
           ),
         ),
       ),
@@ -156,6 +193,7 @@ class MethodPainter extends CustomPainter {
     required this.hideTreble,
     required this.alpha,
     required this.colorScheme,
+    required this.focusBell,
   });
 
   final List<List<int>> method;
@@ -167,6 +205,26 @@ class MethodPainter extends CustomPainter {
   final bool hideTreble;
   final double alpha;
   final ColorScheme colorScheme;
+  final int? focusBell;
+
+  static final colors = [
+    Colors.blue,
+    Colors.green,
+    Colors.amber,
+    Colors.orange.shade700,
+    Colors.deepPurpleAccent,
+    Colors.teal,
+    Colors.cyan.shade200,
+    Colors.yellow,
+    Colors.lightGreen.shade300,
+    Colors.indigo,
+    Colors.purple,
+    Colors.brown,
+    Colors.red,
+    Colors.lime,
+    Colors.pink,
+    Colors.deepOrange,
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -180,11 +238,14 @@ class MethodPainter extends CustomPainter {
 
     final scale = min(xinc, yinc);
 
+    final double thinStroke = max(scale / 15, 1);
+    final double thickStroke = max(scale / 5, 2);
+
     final paint = Paint()
       ..color = Colors.grey.shade800
       ..style = .stroke
       ..strokeCap = .round
-      ..strokeWidth = max(scale / 15, 1)
+      ..strokeWidth = thinStroke
       ..strokeJoin = .miter
       ..strokeMiterLimit = xstart;
 
@@ -200,8 +261,6 @@ class MethodPainter extends CustomPainter {
         path.reset();
       }
     } else if (alpha > 0.5) {
-      const chars = '1234567890ETABCD';
-
       final textPainter = TextPainter(textDirection: .ltr);
       final textStyle = TextStyle(
         color:
@@ -222,7 +281,10 @@ class MethodPainter extends CustomPainter {
           final e = r.indexOf(n);
           if (i == -1) continue;
 
-          textPainter.text = TextSpan(text: chars[n], style: textStyle);
+          textPainter.text = TextSpan(
+            text: placeBellChars[n],
+            style: textStyle,
+          );
 
           final x = xstart + xinc * e;
           final y = ystart + yinc * i;
@@ -302,31 +364,23 @@ class MethodPainter extends CustomPainter {
       drawBlueline(n, true);
     }
 
-    final colors = [
-      Colors.blue,
-      Colors.green,
-      Colors.amber,
-      Colors.orange.shade700,
-      Colors.deepPurpleAccent,
-      Colors.teal,
-      Colors.cyan.shade200,
-      Colors.yellow,
-      Colors.lightGreen.shade300,
-      Colors.brown,
-      Colors.green.shade900,
-      Colors.purple,
-      Colors.red,
-      Colors.indigo,
-      Colors.lime,
-      Colors.deepOrange,
-    ];
+    bool focus(int n) => focusBell == null || n == focusBell;
 
-    paint.strokeWidth = max(scale / 5, 2);
-    for (final (i, n) in insideBells.indexed) {
-      paint.color = colors[i];
+    paint.strokeWidth = thinStroke;
+    for (final (i, n) in insideBells.indexed.where((e) => !focus(e.$2))) {
+      paint.color = color(i, bg: true);
+      drawBlueline(n);
+    }
+
+    paint.strokeWidth = thickStroke;
+    for (final (i, n) in insideBells.indexed.where((e) => focus(e.$2))) {
+      paint.color = color(i);
       drawBlueline(n);
     }
   }
+
+  static Color color(int i, {bool bg = false}) =>
+      bg ? Color.lerp(colors[i], Colors.grey.shade800, .8)! : colors[i];
 
   @override
   bool shouldRepaint(MethodPainter oldDelegate) {

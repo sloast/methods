@@ -1,5 +1,7 @@
 import 'dart:math' show max;
 
+const String placeBellChars = '1234567890ETABCD';
+
 class ParsedMethod {
   final String placeNotation;
   final List<String> placeNotationChanges;

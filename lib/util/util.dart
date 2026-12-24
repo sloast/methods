@@ -87,6 +87,11 @@ Color colormap(double? v) {
   ).toColor();
 }
 
+Color? textColourOn(Color bg) =>
+    ThemeData.estimateBrightnessForColor(bg) == .light
+    ? Colors.black
+    : Colors.white;
+
 extension DurationExtension on Duration {
   String format({bool bi = false}) {
     if (bi) {

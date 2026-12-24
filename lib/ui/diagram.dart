@@ -261,15 +261,15 @@ class MethodPainter extends CustomPainter {
     Colors.amber,
     Colors.orange.shade700,
     Colors.deepPurpleAccent,
-    Colors.teal,
     Colors.cyan.shade200,
-    Colors.yellow,
+    Colors.teal,
     Colors.lightGreen.shade300,
+    Colors.brown,
     Colors.indigo,
     Colors.purple,
-    Colors.brown,
     Colors.lime,
     Colors.pink,
+    Colors.yellow,
     Colors.deepOrange,
   ];
 

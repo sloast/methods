@@ -159,7 +159,9 @@ class _EditPageState extends State<EditPage> {
               ),
             ),
             Expanded(
-              child: MethodDiagram(parsedMethod: parsedMethod ?? .empty()),
+              child: MethodDiagramViewer(
+                parsedMethod: parsedMethod ?? .empty(),
+              ),
             ),
           ],
         ),

@@ -381,16 +381,10 @@ class _DrawBluelineState extends State<DrawBlueline> {
                         '${ordinalString(widget.placeBell + 1)} place bell',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      DiagramContainer(
-                        method: rows.take(step + 1).followedBy([
-                          List.filled(widget.method.stage, -1),
-                        ]).toList(),
-                        huntBells: widget.method.huntBells,
-                        insideBells: [widget.placeBell],
-                        leadLength: step >= rows.length - 1
-                            ? widget.method.length
-                            : 0,
-                        drawNums: false,
+                      MethodDiagram.review(
+                        method: widget.method,
+                        placeBell: widget.placeBell,
+                        step: step,
                         drawLeadEnds: !prefs.manualFinish,
                         hideTreble: prefs.hideTreble,
                       ),

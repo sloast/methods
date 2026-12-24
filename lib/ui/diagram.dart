@@ -5,16 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:methods/core/method.dart';
 import 'package:methods/util/util.dart';
 
-class MethodDiagram extends StatefulWidget {
-  const MethodDiagram({super.key, required this.parsedMethod});
+class MethodDiagramViewer extends StatefulWidget {
+  const MethodDiagramViewer({super.key, required this.parsedMethod});
 
   final ParsedMethod parsedMethod;
 
   @override
-  State<StatefulWidget> createState() => MethodDiagramState();
+  State<StatefulWidget> createState() => MethodDiagramViewerState();
 }
 
-class MethodDiagramState extends State<MethodDiagram>
+class MethodDiagramViewerState extends State<MethodDiagramViewer>
     with SingleTickerProviderStateMixin {
   static const List<Tab> tabs = [Tab(text: "Grid"), Tab(text: "Line")];
 
@@ -38,30 +38,21 @@ class MethodDiagramState extends State<MethodDiagram>
 
   @override
   Widget build(BuildContext context) {
-    final parsedMethod = widget.parsedMethod;
     final grid = _tabController.index == 0;
-    final course = grid
-        ? parsedMethod.rows.toList()
-        : parsedMethod.plainCourse.toList();
-    final huntBells = parsedMethod.huntBells;
-    final insideBells = grid
-        ? parsedMethod.insideBells
-        : focusBell != null
-        ? [focusBell!]
-        : [parsedMethod.stage - 1];
 
-    final focusButtons = parsedMethod.insideBells.indexed.map((t) {
+    final focusButtons = widget.parsedMethod.insideBells.indexed.map((t) {
       final (i, n) = t;
       final bgColor = MethodPainter.color(i, bg: focusBell != n);
       return Expanded(
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              focusBell = focusBell == n ? null : n;
-            });
-          },
-          child: Container(
-            decoration: BoxDecoration(color: bgColor),
+        child: Container(
+          decoration: BoxDecoration(color: bgColor),
+
+          child: InkWell(
+            onTap: () {
+              setState(() {
+                focusBell = focusBell == n ? null : n;
+              });
+            },
             child: SafeArea(
               child: Container(
                 alignment: .center,
@@ -81,19 +72,6 @@ class MethodDiagramState extends State<MethodDiagram>
         ),
       );
     }).toList();
-
-    final diagram = Container(
-      alignment: .topCenter,
-      child: DiagramContainer(
-        method: course,
-        huntBells: huntBells,
-        insideBells: insideBells,
-        leadLength: parsedMethod.length,
-        drawNums: true,
-        scale: scale,
-        focusBell: focusBell,
-      ),
-    );
 
     return Column(
       children: [
@@ -121,8 +99,26 @@ class MethodDiagramState extends State<MethodDiagram>
               });
             },
             child: grid
-                ? diagram
-                : ListView(padding: .all(16), children: [diagram]),
+                ? Container(
+                    alignment: .topCenter,
+                    child: MethodDiagram.grid(
+                      method: widget.parsedMethod,
+                      focusBell: focusBell,
+                    ),
+                  )
+                : ListView(
+                    padding: .all(16),
+                    children: [
+                      Container(
+                        alignment: .topCenter,
+                        child: MethodDiagram.line(
+                          method: widget.parsedMethod,
+                          focusBell: focusBell,
+                          scale: scale,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
         Row(children: focusButtons),
@@ -131,29 +127,78 @@ class MethodDiagramState extends State<MethodDiagram>
   }
 }
 
-class DiagramContainer extends StatelessWidget {
-  const DiagramContainer({
+class MethodDiagram extends StatelessWidget {
+  const MethodDiagram({
     super.key,
     required this.method,
+    required this.leadLength,
     required this.huntBells,
     required this.insideBells,
-    required this.leadLength,
+    this.focusBell,
     this.drawNums = true,
     this.drawLeadEnds = true,
     this.hideTreble = false,
     this.scale = 1.0,
-    this.focusBell,
   });
 
+  MethodDiagram.grid({
+    Key? key,
+    required ParsedMethod method,
+    required int? focusBell,
+  }) : this(
+         key: key,
+         method: method.rows.toList(),
+         leadLength: method.length,
+         huntBells: method.huntBells,
+         insideBells: method.insideBells,
+         focusBell: focusBell,
+       );
+
+  MethodDiagram.line({
+    Key? key,
+    required ParsedMethod method,
+    int? focusBell,
+    double scale = 1.0,
+  }) : this(
+         key: key,
+         method: method.plainCourse.toList(),
+         leadLength: method.length,
+         huntBells: method.huntBells,
+         insideBells:
+             focusBell.map((x) => [x]) ?? method.insideBells.sublist(0, 1),
+         focusBell: focusBell,
+         scale: scale,
+       );
+
+  MethodDiagram.review({
+    Key? key,
+    required ParsedMethod method,
+    required int placeBell,
+    required int step,
+    bool drawLeadEnds = true,
+    bool hideTreble = false,
+  }) : this(
+         key: key,
+         method: method.rows.take(step + 1).followedBy([
+           List.filled(method.stage, -1),
+         ]).toList(),
+         leadLength: step >= method.length - 1 ? method.length : 0,
+         huntBells: method.huntBells,
+         insideBells: [placeBell],
+         drawNums: false,
+         drawLeadEnds: drawLeadEnds,
+         hideTreble: hideTreble,
+       );
+
   final List<List<int>> method;
+  final int leadLength;
   final List<int> huntBells;
   final List<int> insideBells;
-  final int leadLength;
+  final int? focusBell;
   final bool drawNums;
   final bool drawLeadEnds;
   final bool hideTreble;
   final double scale;
-  final int? focusBell;
 
   @override
   Widget build(BuildContext context) {
@@ -166,15 +211,15 @@ class DiagramContainer extends StatelessWidget {
         child: CustomPaint(
           painter: MethodPainter(
             method: method,
+            leadLength: leadLength,
             huntBells: huntBells,
             insideBells: insideBells,
-            leadLength: leadLength,
+            focusBell: focusBell,
             drawNums: drawNums,
             drawLeadEnds: drawLeadEnds,
             hideTreble: hideTreble,
             alpha: scale,
             colorScheme: Theme.of(context).colorScheme,
-            focusBell: focusBell,
           ),
         ),
       ),
@@ -185,27 +230,27 @@ class DiagramContainer extends StatelessWidget {
 class MethodPainter extends CustomPainter {
   const MethodPainter({
     required this.method,
+    required this.leadLength,
     required this.huntBells,
     required this.insideBells,
-    required this.leadLength,
+    required this.focusBell,
     required this.drawNums,
     required this.drawLeadEnds,
     required this.hideTreble,
     required this.alpha,
     required this.colorScheme,
-    required this.focusBell,
   });
 
   final List<List<int>> method;
+  final int leadLength;
   final List<int> huntBells;
   final List<int> insideBells;
-  final int leadLength;
+  final int? focusBell;
   final bool drawNums;
   final bool drawLeadEnds;
   final bool hideTreble;
   final double alpha;
   final ColorScheme colorScheme;
-  final int? focusBell;
 
   static final colors = [
     Colors.blue,

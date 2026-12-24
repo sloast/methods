@@ -94,7 +94,7 @@ class _MethodViewPageState extends State<MethodViewPage> {
         ],
         actionsPadding: .only(right: 8),
       ),
-      body: MethodDiagram(parsedMethod: widget.parsedMethod),
+      body: MethodDiagramViewer(parsedMethod: widget.parsedMethod),
     );
   }
 }

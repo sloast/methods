@@ -39,10 +39,11 @@ class ParsedMethod {
 
   List<int> get huntBells {
     final leadEnd = this.leadEnd;
-    return List.generate(
+    final res = List.generate(
       stage,
       (i) => i,
     ).where((x) => leadEnd?[x] == x).toList();
+    return res.length == stage ? [] : res;
   }
 
   List<int> get insideBells {

@@ -137,7 +137,7 @@ class MethodDiagram extends StatelessWidget {
     required this.huntBells,
     required this.insideBells,
     this.focusBell,
-    this.drawNums = true,
+    this.showUnfocused = true,
     this.drawLeadEnds = true,
     this.hideTreble = false,
     this.scale = 1.0,
@@ -186,8 +186,9 @@ class MethodDiagram extends StatelessWidget {
          ]).toList(),
          leadLength: step >= method.length - 1 ? method.length : 0,
          huntBells: method.huntBells,
-         insideBells: [placeBell],
-         drawNums: false,
+         insideBells: method.insideBells,
+         focusBell: placeBell,
+         showUnfocused: false,
          drawLeadEnds: drawLeadEnds,
          hideTreble: hideTreble,
        );
@@ -197,7 +198,7 @@ class MethodDiagram extends StatelessWidget {
   final List<int> huntBells;
   final List<int> insideBells;
   final int? focusBell;
-  final bool drawNums;
+  final bool showUnfocused;
   final bool drawLeadEnds;
   final bool hideTreble;
   final double scale;
@@ -217,7 +218,7 @@ class MethodDiagram extends StatelessWidget {
             huntBells: huntBells,
             insideBells: insideBells,
             focusBell: focusBell,
-            drawNums: drawNums,
+            showUnfocused: showUnfocused,
             drawLeadEnds: drawLeadEnds,
             hideTreble: hideTreble,
             alpha: scale,
@@ -236,7 +237,7 @@ class MethodPainter extends CustomPainter {
     required this.huntBells,
     required this.insideBells,
     required this.focusBell,
-    required this.drawNums,
+    required this.showUnfocused,
     required this.drawLeadEnds,
     required this.hideTreble,
     required this.alpha,
@@ -248,7 +249,7 @@ class MethodPainter extends CustomPainter {
   final List<int> huntBells;
   final List<int> insideBells;
   final int? focusBell;
-  final bool drawNums;
+  final bool showUnfocused;
   final bool drawLeadEnds;
   final bool hideTreble;
   final double alpha;
@@ -298,7 +299,7 @@ class MethodPainter extends CustomPainter {
 
     final path = Path();
 
-    if (!drawNums) {
+    if (!showUnfocused) {
       // vertical guide lines
       for (int i = 0; i < stage; i++) {
         final double x = xstart + xinc * i;
@@ -413,10 +414,12 @@ class MethodPainter extends CustomPainter {
 
     bool focus(int n) => focusBell == null || n == focusBell;
 
-    paint.strokeWidth = thinStroke;
-    for (final (i, n) in insideBells.indexed.where((e) => !focus(e.$2))) {
-      paint.color = color(i, bg: true);
-      drawBlueline(n);
+    if (showUnfocused) {
+      paint.strokeWidth = thinStroke;
+      for (final (i, n) in insideBells.indexed.where((e) => !focus(e.$2))) {
+        paint.color = color(i, bg: true);
+        drawBlueline(n);
+      }
     }
 
     paint.strokeWidth = thickStroke;
@@ -435,7 +438,7 @@ class MethodPainter extends CustomPainter {
         oldDelegate.huntBells != huntBells ||
         oldDelegate.insideBells != insideBells ||
         oldDelegate.leadLength != leadLength ||
-        oldDelegate.drawNums != drawNums ||
+        oldDelegate.showUnfocused != showUnfocused ||
         oldDelegate.alpha != alpha;
   }
 }

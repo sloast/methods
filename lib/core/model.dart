@@ -1,6 +1,7 @@
 import 'package:dart_mappable/dart_mappable.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
-import 'package:methods/core/method.dart';
+
+import 'method.dart';
 
 part 'model.mapper.dart';
 

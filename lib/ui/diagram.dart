@@ -2,8 +2,9 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:methods/core/method.dart';
-import 'package:methods/util/util.dart';
+
+import '../core/method.dart';
+import '../util/util.dart';
 
 class MethodDiagramViewer extends StatefulWidget {
   const MethodDiagramViewer({super.key, required this.parsedMethod});

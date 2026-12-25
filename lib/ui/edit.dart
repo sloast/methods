@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 import '../core/method.dart';
 import '../core/model.dart';
 import '../db/repo.dart';
-import '../ui/diagram.dart';
 import '../util/util.dart';
+
+import 'diagram.dart';
 
 class EditPage extends StatefulWidget {
   const EditPage({super.key, this.method});

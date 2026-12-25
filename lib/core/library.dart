@@ -3,7 +3,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:fuzzywuzzy/fuzzywuzzy.dart' as fuzzy;
-import 'package:methods/core/model.dart';
+
+import 'model.dart';
 
 class MethodLibrary {
   const MethodLibrary({required this.methods});

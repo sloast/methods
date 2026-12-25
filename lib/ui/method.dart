@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:methods/ui/edit.dart';
-import 'package:methods/ui/review.dart';
-import 'package:methods/util/util.dart';
+
 import 'package:provider/provider.dart';
 
 import '../core/method.dart';
 import '../core/model.dart';
 import '../db/repo.dart';
-import '../ui/diagram.dart';
+import '../util/util.dart';
+
+import 'diagram.dart';
+import 'edit.dart';
+import 'review.dart';
 
 class MethodViewPage extends StatefulWidget {
   MethodViewPage({super.key, required Method method})

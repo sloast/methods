@@ -4,11 +4,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
-import 'package:methods/core/prefs.dart';
 import 'package:provider/provider.dart';
 
 import '../core/method.dart';
 import '../core/model.dart';
+import '../core/prefs.dart';
 import '../db/repo.dart';
 import '../util/util.dart';
 

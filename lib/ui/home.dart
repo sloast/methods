@@ -4,18 +4,18 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
-import 'package:methods/core/library.dart';
-import 'package:methods/core/model.dart';
-import 'package:methods/core/prefs.dart';
-import 'package:methods/db/json.dart';
-import 'package:methods/ui/method.dart';
 import 'package:provider/provider.dart';
 
+import '../core/library.dart';
+import '../core/model.dart';
+import '../core/prefs.dart';
+import '../db/json.dart';
 import '../db/repo.dart';
 import '../util/util.dart';
 
 import 'deck.dart';
 import 'edit.dart';
+import 'method.dart';
 import 'review.dart';
 
 class MyHomePage extends StatefulWidget {

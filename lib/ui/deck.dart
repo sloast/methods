@@ -2,12 +2,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
-import 'package:methods/ui/method.dart';
 import 'package:provider/provider.dart';
 
 import '../core/model.dart';
 import '../db/repo.dart';
 import '../util/util.dart';
+
+import 'method.dart';
 
 class DeckViewPage extends StatefulWidget {
   const DeckViewPage({super.key, required this.method});

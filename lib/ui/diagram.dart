@@ -134,9 +134,9 @@ class MethodDiagram extends StatelessWidget {
     required this.method,
     required this.leadLength,
     required this.huntBells,
-    required this.insideBells,
-    this.focusBell,
+    required this.focusBells,
     this.showUnfocused = true,
+    this.drawNums = false,
     this.drawLeadEnds = true,
     this.hideTreble = false,
     this.scale = 1.0,
@@ -151,8 +151,7 @@ class MethodDiagram extends StatelessWidget {
          method: method.rows.toList(),
          leadLength: method.length,
          huntBells: method.huntBells,
-         insideBells: method.insideBells,
-         focusBell: focusBell,
+         focusBells: focusBell.map((x) => [x]) ?? method.insideBells,
        );
 
   MethodDiagram.line({
@@ -165,9 +164,9 @@ class MethodDiagram extends StatelessWidget {
          method: method.plainCourse.toList(),
          leadLength: method.length,
          huntBells: method.huntBells,
-         insideBells:
+         focusBells:
              focusBell.map((x) => [x]) ?? method.insideBells.sublist(0, 1),
-         focusBell: focusBell,
+         drawNums: true,
          scale: scale,
        );
 
@@ -185,8 +184,7 @@ class MethodDiagram extends StatelessWidget {
          ]).toList(),
          leadLength: step >= method.length - 1 ? method.length : 0,
          huntBells: method.huntBells,
-         insideBells: method.insideBells,
-         focusBell: placeBell,
+         focusBells: [placeBell],
          showUnfocused: false,
          drawLeadEnds: drawLeadEnds,
          hideTreble: hideTreble,
@@ -195,9 +193,9 @@ class MethodDiagram extends StatelessWidget {
   final List<List<int>> method;
   final int leadLength;
   final List<int> huntBells;
-  final List<int> insideBells;
-  final int? focusBell;
+  final List<int> focusBells;
   final bool showUnfocused;
+  final bool drawNums;
   final bool drawLeadEnds;
   final bool hideTreble;
   final double scale;
@@ -215,9 +213,9 @@ class MethodDiagram extends StatelessWidget {
             method: method,
             leadLength: leadLength,
             huntBells: huntBells,
-            insideBells: insideBells,
-            focusBell: focusBell,
+            focusBells: focusBells,
             showUnfocused: showUnfocused,
+            drawNums: drawNums,
             drawLeadEnds: drawLeadEnds,
             hideTreble: hideTreble,
             alpha: scale,
@@ -234,9 +232,9 @@ class MethodPainter extends CustomPainter {
     required this.method,
     required this.leadLength,
     required this.huntBells,
-    required this.insideBells,
-    required this.focusBell,
+    required this.focusBells,
     required this.showUnfocused,
+    required this.drawNums,
     required this.drawLeadEnds,
     required this.hideTreble,
     required this.alpha,
@@ -246,9 +244,9 @@ class MethodPainter extends CustomPainter {
   final List<List<int>> method;
   final int leadLength;
   final List<int> huntBells;
-  final List<int> insideBells;
-  final int? focusBell;
+  final List<int> focusBells;
   final bool showUnfocused;
+  final bool drawNums;
   final bool drawLeadEnds;
   final bool hideTreble;
   final double alpha;
@@ -277,6 +275,11 @@ class MethodPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (method.isEmpty || method[0].isEmpty) return;
     final stage = method[0].length;
+
+    final unfocusedBells = List.generate(
+      stage,
+      (i) => i,
+    ).where((n) => !(huntBells.contains(n) || focusBells.contains(n))).toList();
 
     final xinc = size.width / stage;
     final yinc = size.height / method.length;
@@ -307,7 +310,7 @@ class MethodPainter extends CustomPainter {
         canvas.drawPath(path, paint);
         path.reset();
       }
-    } else if (alpha > 0.5) {
+    } else if (alpha > 0.5 && drawNums) {
       final textPainter = TextPainter(textDirection: .ltr);
       final textStyle = TextStyle(
         color:
@@ -320,10 +323,7 @@ class MethodPainter extends CustomPainter {
         fontSize: scale * 0.75,
         fontWeight: .w400,
       );
-      for (int n = 0; n < stage; n++) {
-        if (huntBells.contains(n) || insideBells.contains(n)) {
-          continue;
-        }
+      for (final int n in unfocusedBells) {
         for (final (i, r) in method.indexed) {
           final e = r.indexOf(n);
           if (i == -1) continue;
@@ -377,9 +377,8 @@ class MethodPainter extends CustomPainter {
 
         if ((isHuntBell &&
             hideTreble &&
-            !((inx > 0 && insideBells.contains(row[inx - 1])) ||
-                (inx + 1 < row.length &&
-                    insideBells.contains(row[inx + 1]))))) {
+            !((inx > 0 && focusBells.contains(row[inx - 1])) ||
+                (inx + 1 < row.length && focusBells.contains(row[inx + 1]))))) {
           first = false;
           if (active) {
             path.lineTo(x, y);
@@ -411,33 +410,35 @@ class MethodPainter extends CustomPainter {
       drawBlueline(n, true);
     }
 
-    bool focus(int n) => focusBell == null || n == focusBell;
-
-    if (showUnfocused) {
+    if (showUnfocused && !drawNums) {
       paint.strokeWidth = thinStroke;
-      for (final n in insideBells.where((e) => !focus(e))) {
+      for (final n in unfocusedBells) {
         paint.color = color(n, bg: true);
         drawBlueline(n);
       }
     }
 
     paint.strokeWidth = thickStroke;
-    for (final n in insideBells.where(focus)) {
+    for (final n in focusBells) {
       paint.color = color(n);
       drawBlueline(n);
     }
   }
 
   static Color color(int n, {bool bg = false}) =>
-      bg ? Color.lerp(colors[n], Colors.grey.shade800, .8)! : colors[n];
+      bg ? Color.lerp(colors[n], Colors.grey.shade800, .85)! : colors[n];
 
   @override
   bool shouldRepaint(MethodPainter oldDelegate) {
     return oldDelegate.method != method ||
-        oldDelegate.huntBells != huntBells ||
-        oldDelegate.insideBells != insideBells ||
         oldDelegate.leadLength != leadLength ||
+        oldDelegate.huntBells != huntBells ||
+        oldDelegate.focusBells != focusBells ||
         oldDelegate.showUnfocused != showUnfocused ||
-        oldDelegate.alpha != alpha;
+        oldDelegate.drawNums != drawNums ||
+        oldDelegate.drawLeadEnds != drawLeadEnds ||
+        oldDelegate.hideTreble != hideTreble ||
+        oldDelegate.alpha != alpha ||
+        oldDelegate.colorScheme != colorScheme;
   }
 }

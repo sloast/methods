@@ -8,6 +8,7 @@ import 'package:methods/ui/util.dart';
 import 'package:provider/provider.dart';
 
 import '../core/library.dart';
+import '../core/method.dart';
 import '../core/model.dart';
 import '../core/prefs.dart';
 import '../db/json.dart';
@@ -353,6 +354,25 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
                   },
                 ),
             ],
+          ),
+        ),
+        Row(
+          children: List.generate(
+            8,
+            (i) => FilledButton.tonal(
+              onPressed: () => context.push(
+                (ctx) => PracticePage(
+                  method: MethodData(
+                    name: "Test",
+                    placeNotation: "x38x14x1258x36x14x58x16x78,12",
+                    stage: 8,
+                    libraryId: null,
+                  ),
+                  placeBell: i,
+                ),
+              ),
+              child: Text(placeBellChars[i]),
+            ),
           ),
         ),
       ],

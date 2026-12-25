@@ -146,7 +146,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
       t2<Method, int, Widget>(
         (m, i) => Card(
           child: ListTile(
-            leading: Icon(Icons.my_library_books_outlined),
+            leading: stageIcon(m.data.stage),
             title: Text(m.data.name),
             subtitle: Text(
               "$i to review",

@@ -86,7 +86,7 @@ class _DeckViewPageState extends State<DeckViewPage> {
       body: list(
         repo.listCards(methodId: widget.method.id),
         (c) => Card(
-          child: ListTile(
+          child: SwitchListTile(
             title: Text(switch (c.type) {
               .placeBell => '${ordinalString(c.placeBell + 1)} place bell',
             }),
@@ -114,43 +114,14 @@ class _DeckViewPageState extends State<DeckViewPage> {
                 Text('due: ${c.card.due.difference(.now()).format(bi: true)}'),
               ],
             ),
-            trailing: Switch(
-              value: !c.paused,
-              onChanged: (value) async {
-                await repo.updateCard(c.id, paused: !value);
-                setState(() {});
-              },
-            ),
-
-            onTap: () => showCardInfo(context, c),
+            value: !c.paused,
+            onChanged: (value) async {
+              await repo.updateCard(c.id, paused: !value);
+              setState(() {});
+            },
           ),
         ),
       ),
     );
   }
-}
-
-void showCardInfo(BuildContext context, MethodCard c) {
-  showDialog(
-    context: context,
-    builder: (ctx) => Dialog.fullscreen(
-      child: Padding(
-        padding: .all(8),
-        child: Column(
-          mainAxisSize: .min,
-          spacing: 8,
-          children: [
-            Text('Card data', style: Theme.of(ctx).textTheme.titleLarge),
-            Text(c.toString()),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-              },
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }

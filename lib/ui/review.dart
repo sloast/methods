@@ -113,7 +113,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 ),
 
                 .done => Column(
-                  spacing: 40,
+                  spacing: 32,
                   children: [
                     Expanded(
                       child: Center(
@@ -129,7 +129,7 @@ class _ReviewPageState extends State<ReviewPage> {
                       style: OutlinedButton.styleFrom(
                         minimumSize: Size(120, 60),
                         shape: RoundedRectangleBorder(
-                          borderRadius: .all(.circular(15)),
+                          borderRadius: .all(.circular(16)),
                         ),
                         textStyle: context.textTheme.labelLarge,
                       ),
@@ -139,9 +139,9 @@ class _ReviewPageState extends State<ReviewPage> {
                     ),
                     Container(
                       alignment: .center,
-                      padding: .only(bottom: 20),
+                      padding: .only(bottom: 16),
                       child: SegmentedButton<fsrs.Rating>(
-                        expandedInsets: EdgeInsets.symmetric(horizontal: 10),
+                        expandedInsets: EdgeInsets.symmetric(horizontal: 8),
                         style: SegmentedButton.styleFrom(
                           visualDensity: VisualDensity.standard,
                           selectedForegroundColor: Colors.black,
@@ -335,7 +335,7 @@ class _DrawBluelineState extends State<DrawBlueline> {
           decoration: BoxDecoration(
             color: context.colorScheme.secondaryContainer,
             border: .all(color: context.colorScheme.surface),
-            borderRadius: radius ?? BorderRadius.circular(20),
+          borderRadius: radius ?? BorderRadius.circular(16),
           ),
           child: Icon(icon),
         ),

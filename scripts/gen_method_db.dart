@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_print
 
 import 'dart:io';
+import 'dart:math';
 
 import 'package:xml/xml.dart';
 
@@ -37,8 +38,7 @@ void main(List<String> args) async {
 
   final outFile = File('method_library.tsv').openWrite();
 
-  final double n = 25032;
-  var i = 0;
+  final List<(String, int)> methods = [];
 
   for (final ms
       in document.getElement("collection")!.findElements("methodSet")) {
@@ -75,17 +75,22 @@ void main(List<String> args) async {
 
       final placeNotation = method.getElement("notation")!.innerText;
 
-      outFile.writeln(
-        [id.toString(), title, stage.toString(), placeNotation].join("\t"),
-      );
+      final firstPerformance = method
+          .findAllElements("date")
+          .map((e) => int.parse(e.innerText.replaceAll("-", "")))
+          .fold(99999999, min);
 
-      i++;
-      if (i % 10 == 0) {
-        final w = ((i / n) * 100).round();
-        stdout.write('\r${"#" * w}${"-" * (100 - w)}');
-      }
+      methods.add((
+        [id.toString(), title, stage.toString(), placeNotation].join("\t"),
+        firstPerformance,
+      ));
     }
   }
+
+  methods.sort((a, b) => a.$2.compareTo(b.$2));
+
+  for (final (s, _) in methods) {
+    outFile.writeln(s);
+  }
   outFile.close();
-  print("");
 }

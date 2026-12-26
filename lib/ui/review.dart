@@ -264,6 +264,7 @@ class _DrawBluelineState extends State<DrawBlueline> {
 
   int step = 0;
   int errors = 0;
+  final HashSet<int> errorButtons = HashSet();
 
   void scrollDown() {
     if (_scrollController.hasClients &&
@@ -277,15 +278,14 @@ class _DrawBluelineState extends State<DrawBlueline> {
   }
 
   void error() {
-    HapticFeedback.heavyImpact();
     setState(() {
       errors++;
     });
   }
 
-  bool input(int direction) {
+  bool input(int direction, {bool safe = false}) {
     if (step >= rows.length - 1) {
-      error();
+      if (!safe) error();
       return false;
     }
     final int pos = rows[step].indexOf(widget.placeBell);
@@ -294,10 +294,16 @@ class _DrawBluelineState extends State<DrawBlueline> {
     if (next < 0 ||
         next >= row.length ||
         row.elementAtOrNull(next) != widget.placeBell) {
-      error();
+      if (!safe) {
+        error();
+        errorButtons.add(direction);
+      }
       return false;
     }
+
+    HapticFeedback.lightImpact();
     setState(() {
+      errorButtons.clear();
       step++;
     });
     if (step == rows.length - 1 && !prefs.manualFinish) {
@@ -314,7 +320,7 @@ class _DrawBluelineState extends State<DrawBlueline> {
       return;
     }
     for (int i = 0; i < 100; i++) {
-      if (!input(direction)) break;
+      if (!input(direction, safe: true)) break;
     }
   }
 
@@ -327,17 +333,22 @@ class _DrawBluelineState extends State<DrawBlueline> {
       BorderRadiusGeometry? radius,
       bool expand = true,
     }) {
-      final w = GestureDetector(
-        onTapDown: (_) => input(direction),
-        onLongPress: () => longInput(direction),
-        behavior: .opaque,
-        child: Container(
-          decoration: BoxDecoration(
-            color: context.colorScheme.secondaryContainer,
-            border: .all(color: context.colorScheme.surface),
+      final w = Container(
+        decoration: BoxDecoration(
+          color: errorButtons.contains(direction)
+              ? Colors.red
+              : context.colorScheme.secondaryContainer,
+          border: .all(color: context.colorScheme.surface),
           borderRadius: radius ?? BorderRadius.circular(16),
+        ),
+        clipBehavior: .antiAlias,
+        child: Material(
+          type: .transparency,
+          child: InkWell(
+            onTapDown: (_) => input(direction),
+            onLongPress: () => longInput(direction),
+            child: Icon(icon),
           ),
-          child: Icon(icon),
         ),
       );
       return expand ? Expanded(child: w) : w;
@@ -362,36 +373,55 @@ class _DrawBluelineState extends State<DrawBlueline> {
         crossAxisAlignment: .stretch,
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => ListView(
-                padding: .only(
-                  bottom: 100,
-                  top: max(constraints.maxHeight - 250, 0),
-                ),
-                controller: _scrollController,
-                children: [
-                  Column(
-                    crossAxisAlignment: .center,
+            child: Stack(
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) => ListView(
+                    padding: .only(
+                      bottom: 64,
+                      top: max(constraints.maxHeight - 250, 0),
+                    ),
+                    controller: _scrollController,
                     children: [
-                      Text(
-                        widget.name,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      Text(
-                        '${ordinalString(widget.placeBell + 1)} place bell',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      MethodDiagram.review(
-                        method: widget.method,
-                        placeBell: widget.placeBell,
-                        step: step,
-                        drawLeadEnds: !prefs.manualFinish,
-                        hideTreble: prefs.hideTreble,
+                      Column(
+                        crossAxisAlignment: .center,
+                        children: [
+                          Text(
+                            widget.name,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                          Text(
+                            '${ordinalString(widget.placeBell + 1)} place bell',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          MethodDiagram.review(
+                            method: widget.method,
+                            placeBell: widget.placeBell,
+                            step: step,
+                            drawLeadEnds: !prefs.manualFinish,
+                            hideTreble: prefs.hideTreble,
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                Container(
+                  alignment: .topLeft,
+                  padding: .all(8),
+                  child: Card(
+                    child: Padding(
+                      padding: .all(8),
+                      child: Text(
+                        "Errors: $errors",
+                        style: context.textTheme.titleMedium?.copyWith(
+                          color: errors > 0 ? Colors.red : Colors.green,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           Container(

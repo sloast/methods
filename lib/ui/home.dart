@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
-import 'package:fuzzywuzzy/fuzzywuzzy.dart' as fuzzy;
 import 'package:material_symbols_icons/material_symbols_icons.dart';
+import 'package:methods/core/library.dart';
 import 'package:methods/core/model.dart';
 import 'package:methods/core/prefs.dart';
 import 'package:methods/db/json.dart';
@@ -48,12 +47,12 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
 
   late final Repository repo = context.read();
   late final Prefs prefs = context.read();
+  late final MethodLibrary methodLibrary = context.read();
 
-  late final allMethods = repo.searchMethodLibrary("", limit: 99999);
   final searchController = TextEditingController();
   String? searchQuery;
   late Future<List<(Method, int)>> decks;
-  late Future<List<MethodData>> libraryMethods;
+  late List<MethodData> libraryMethods;
 
   int currentPageIndex = 0;
 
@@ -65,23 +64,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   void runSearch([String? query]) {
     final q = (searchQuery = query ?? searchQuery ?? '').toLowerCase();
     setState(() {
-      libraryMethods = () async {
-        final a = await allMethods;
-
-        if (kIsWeb) {
-          final b = a
-              .where((m) => m.name.toLowerCase().startsWith(q))
-              .take(100);
-          return b.toList();
-        }
-
-        final b = a.map((m) {
-          final name = m.name.toLowerCase();
-          return (m, fuzzy.ratio(q, name) + (name.startsWith(q) ? 50 : 0));
-        }).toList();
-        b.sort((x, y) => -x.$2.compareTo(y.$2));
-        return b.sublist(0, min(b.length, 100)).map((m) => (m.$1)).toList();
-      }();
+      libraryMethods = methodLibrary.search(q);
     });
   }
 
@@ -179,31 +162,31 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
     );
 
     // Methods
-    final methodsPage = list(
-      libraryMethods,
-      (m) => Card(
-        child: ListTile(
-          leading: stageIcon(m.stage),
-          title: Text(m.name),
-          onTap: () async => Navigator.of(context)
-              .push(
-                MaterialPageRoute(
-                  builder: (ctx) => MethodViewPage.library(methodData: m),
-                ),
-              )
-              .then(reload),
-          trailing: IconButton(
-            onPressed: () async {
-              await repo.createDeck(m);
-              if (context.mounted) {
-                snackbar(context, "Created deck for ${m.name}");
-              }
-              reload();
-            },
-            icon: Icon(Icons.add_rounded),
+    final methodsPage = ListView.builder(
+      padding: .all(8),
+      itemCount: libraryMethods.length,
+      itemBuilder: (context, i) {
+        final m = libraryMethods[i];
+        return Card(
+          child: ListTile(
+            leading: stageIcon(m.stage),
+            title: Text(m.name),
+            onTap: () async => context
+                .push((ctx) => MethodViewPage.library(methodData: m))
+                .then(reload),
+            trailing: IconButton(
+              onPressed: () async {
+                await repo.createDeck(m);
+                if (context.mounted) {
+                  snackbar(context, "Created deck for ${m.name}");
+                }
+                reload();
+              },
+              icon: Icon(Icons.add_rounded),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
 
     // Settings

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
+import 'package:methods/core/library.dart';
 import 'package:methods/core/prefs.dart';
 import 'package:methods/db/repo.dart';
-import 'package:methods/db/static/setup.dart' as static_db_setup;
 import 'package:methods/db/user/database.dart' show UserDatabase;
 import 'package:methods/ui/home.dart';
 import 'package:provider/provider.dart';
@@ -10,17 +10,20 @@ import 'package:provider/provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    final prefs = await Prefs.create();
+    final tup = (Prefs.create(), MethodLibrary.load());
+    final udb = UserDatabase();
+    final (prefs, library) = await tup.wait;
 
     runApp(
       MultiProvider(
         providers: [
           Provider<Repository>(
-            create: (_) => Repository(UserDatabase(), static_db_setup.setup()),
+            create: (_) => Repository(udb),
             dispose: (_, db) => db.close(),
           ),
           Provider<fsrs.Scheduler>(create: (_) => fsrs.Scheduler()),
           Provider<Prefs>(create: (_) => prefs),
+          Provider<MethodLibrary>(create: (_) => library),
         ],
         child: MyApp(),
       ),

@@ -4,16 +4,14 @@ import 'package:fsrs/fsrs.dart' as fsrs;
 import '../core/method.dart';
 import '../core/model.dart' as m;
 import '../util/util.dart';
-import 'static/database.dart' as s;
 import 'user/database.dart';
 
 class Repository {
   UserDatabase udb;
-  final s.StaticDatabase sdb;
 
-  Repository(this.udb, this.sdb);
+  Repository(this.udb);
 
-  Future<void> close() => Future.wait([udb.close(), sdb.close()]);
+  Future<void> close() => Future.wait([udb.close()]);
 
   // Method
 
@@ -21,15 +19,6 @@ class Repository {
     final stmt = udb.methods.select();
     final res = await (stmt..limit(100)).get();
     return res.map(toMethod).toList();
-  }
-
-  Future<List<m.MethodData>> searchMethodLibrary(
-    String search, {
-    int limit = 100,
-  }) async {
-    search = search.replaceAll('*', '%').replaceAll('?', '_');
-    final res = await sdb.search("$search%", limit).get();
-    return res.map(sToMethodData).toList();
   }
 
   Future<m.Method?> getMethodByPlaceNotation(String placeNotation) async {
@@ -48,10 +37,6 @@ class Repository {
               ..limit(1))
             .getSingleOrNull())
         ?.toMethod();
-  }
-
-  Future<m.MethodData?> getLibraryMethod(int id) async {
-    return (await sdb.get(id).getSingleOrNull())?.toMethodData();
   }
 
   Future<m.Method> createMethod({
@@ -209,18 +194,8 @@ class Repository {
   }
 
   // Conversions
-  m.MethodData sToMethodData(s.Method m) => m.toMethodData();
   m.Method toMethod(Method m) => m.toMethod();
   m.MethodCard toCard(Card c) => c.toCard();
-}
-
-extension SToMethod on s.Method {
-  m.MethodData toMethodData() => m.MethodData(
-    name: name,
-    placeNotation: placeNotation,
-    stage: stage,
-    libraryId: id,
-  );
 }
 
 extension UToMethod on Method {

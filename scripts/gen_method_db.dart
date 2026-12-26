@@ -2,10 +2,7 @@
 
 import 'dart:io';
 
-import 'package:drift/native.dart';
 import 'package:xml/xml.dart';
-
-import 'package:methods/db/static/database.dart';
 
 String stageName(int stage) {
   return switch (stage) {
@@ -38,7 +35,7 @@ void main(List<String> args) async {
   final inFile = File(args.isNotEmpty ? args[0] : ".local/CCCBR_methods.xml");
   final document = XmlDocument.parse(inFile.readAsStringSync());
 
-  final db = StaticDatabase(NativeDatabase(File('method_library.sqlite')));
+  final outFile = File('method_library.tsv').openWrite();
 
   final double n = 25032;
   var i = 0;
@@ -78,7 +75,9 @@ void main(List<String> args) async {
 
       final placeNotation = method.getElement("notation")!.innerText;
 
-      await db.createEntry(id, title, placeNotation, stage);
+      outFile.writeln(
+        [id.toString(), title, stage.toString(), placeNotation].join("\t"),
+      );
 
       i++;
       if (i % 10 == 0) {
@@ -87,5 +86,6 @@ void main(List<String> args) async {
       }
     }
   }
+  outFile.close();
   print("");
 }

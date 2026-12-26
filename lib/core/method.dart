@@ -103,7 +103,7 @@ ParsedMethod parsePlaceNotation(String placeNotation, {int? stage}) {
     units = [];
     for (final s in sections) {
       units += s.codeUnits;
-      if (s.endsWith("x")) {
+      if (s.endsWith("x") || s.endsWith("-")) {
         units.addAll(s.codeUnits.reversed.skip(1));
       } else {
         units.addAll(

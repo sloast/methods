@@ -105,7 +105,7 @@ class _ReviewPageState extends State<ReviewPage> {
             ? switch (state) {
                 .learning => Text('new'),
 
-                .reviewing => DrawBlueline(
+                .reviewing => ReviewPlaceBell(
                   name: method!.data.name,
                   method: parsedMethod!,
                   placeBell: mcard!.placeBell,
@@ -226,7 +226,7 @@ class _PracticePageState extends State<PracticePage> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.method.name)),
       body: SafeArea(
-        child: DrawBlueline(
+        child: ReviewPlaceBell(
           name: widget.method.name,
           method: widget.parsed,
           placeBell: placeBell ?? widget.parsed.insideBells[0],
@@ -234,6 +234,140 @@ class _PracticePageState extends State<PracticePage> {
         ),
       ),
     );
+  }
+}
+
+class ReviewPlaceBell extends StatefulWidget {
+  const ReviewPlaceBell({
+    super.key,
+    required this.name,
+    required this.method,
+    required this.placeBell,
+    required this.onDone,
+  });
+
+  final String name;
+  final ParsedMethod method;
+  final int placeBell;
+  final void Function(int) onDone;
+
+  @override
+  State<StatefulWidget> createState() => _ReviewPlaceBellState();
+}
+
+class _ReviewPlaceBellState extends State<ReviewPlaceBell> {
+  int state = 0;
+  int errors = 0;
+  Set<int> errorButtons = {};
+
+  void onDone(int errors) {
+    widget.onDone(errors + this.errors);
+  }
+
+  void onInput(int n) {
+    HapticFeedback.lightImpact();
+    if (n == widget.method.nextPlaceBell(widget.placeBell)) {
+      setState(() {
+        state = 1;
+      });
+    } else {
+      setState(() {
+        errors++;
+        errorButtons.add(n);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (state) {
+      0 => Container(
+        padding: .all(16),
+        child: Column(
+          crossAxisAlignment: .center,
+          mainAxisAlignment: .end,
+          spacing: 8,
+          children: [
+            Text(
+              widget.name,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            Text(
+              '${ordinalString(widget.placeBell + 1)} place bell',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text("Which place bell is next?"),
+            DefaultTextStyle(
+              style: context.textTheme.headlineMedium!.copyWith(
+                fontWeight: .bold,
+              ),
+              child: Row(
+                mainAxisSize: .min,
+                spacing: 8,
+                children: [
+                  Text(
+                    "${widget.placeBell + 1}",
+                    style: .new(color: MethodPainter.color(widget.placeBell)),
+                  ),
+                  Icon(Icons.arrow_forward_rounded, fontWeight: .bold),
+                  Text("?", style: .new(color: Colors.grey)),
+                ],
+              ),
+            ),
+            SizedBox(height: 32),
+
+            for (int i = 0; i < 4 || i * 3 < widget.method.stage; i++)
+              Row(
+                spacing: 8,
+                mainAxisAlignment: .center,
+                children: [
+                  for (int n = (i * 3); n < (i * 3) + 3; n++)
+                    () {
+                      final enabled =
+                          n != widget.placeBell &&
+                          widget.method.insideBells.contains(n);
+                      final isError = errorButtons.contains(n);
+                      final bg = enabled
+                          ? isError
+                                ? Colors.red
+                                : MethodPainter.color(n, bg: true)
+                          : context.colorScheme.surfaceContainer;
+                      final textStyle = context.textTheme.headlineLarge
+                          ?.copyWith(
+                            fontWeight: .bold,
+                            color: enabled
+                                ? isError
+                                      ? Colors.white
+                                      : MethodPainter.color(n)
+                                : Colors.grey.shade800,
+                          );
+                      final text = n < widget.method.stage ? "${n + 1}" : "";
+                      return SizedBox.square(
+                        dimension: 80,
+                        child: Material(
+                          color: bg,
+                          borderRadius: .circular(8),
+                          clipBehavior: .antiAlias,
+                          child: InkWell(
+                            onTap: enabled ? () => onInput(n) : null,
+                            child: Center(child: Text(text, style: textStyle)),
+                          ),
+                        ),
+                      );
+                    }(),
+                ],
+              ),
+          ],
+        ),
+      ),
+      1 => DrawBlueline(
+        name: widget.name,
+        method: widget.method,
+        placeBell: widget.placeBell,
+        onDone: onDone,
+      ),
+      _ => Text("Invalid state $state"),
+    };
   }
 }
 

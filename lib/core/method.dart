@@ -60,6 +60,8 @@ class ParsedMethod {
     }
   }
 
+  int nextPlaceBell(int placeBell) => rows.last.indexOf(placeBell);
+
   Iterable<List<int>> get plainCourse sync* {
     List<int> lastRow = List.generate(stage, (i) => i);
     for (final row in rows) {

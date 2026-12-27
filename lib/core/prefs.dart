@@ -14,4 +14,7 @@ class Prefs {
 
   bool get hideTreble => prefs.getBool('hideTreble') ?? false;
   set hideTreble(bool value) => prefs.setBool('hideTreble', value);
+
+  bool get testOrder => prefs.getBool('testOrder') ?? false;
+  set testOrder(bool value) => prefs.setBool('testOrder', value);
 }

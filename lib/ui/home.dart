@@ -227,6 +227,12 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
           value: prefs.manualFinish,
           onChanged: (v) => setState(() => prefs.manualFinish = v),
         ),
+        SwitchListTile(
+          title: Text("Test place bell order"),
+          subtitle: Text('Asks what the next place bell is before each review'),
+          value: prefs.testOrder,
+          onChanged: (v) => setState(() => prefs.testOrder = v),
+        ),
 
         // Actions
         header("Actions"),

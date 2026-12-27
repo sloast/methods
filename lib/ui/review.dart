@@ -256,6 +256,8 @@ class ReviewPlaceBell extends StatefulWidget {
 }
 
 class _ReviewPlaceBellState extends State<ReviewPlaceBell> {
+  late final Prefs prefs = context.read();
+
   int state = 0;
   int errors = 0;
   Set<int> errorButtons = {};
@@ -276,6 +278,13 @@ class _ReviewPlaceBellState extends State<ReviewPlaceBell> {
         errorButtons.add(n);
       });
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (!prefs.testOrder) state = 1;
   }
 
   @override

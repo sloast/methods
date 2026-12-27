@@ -467,11 +467,12 @@ class _DrawBluelineState extends State<DrawBlueline> {
       BorderRadiusGeometry? radius,
       bool expand = true,
     }) {
+      final bg = errorButtons.contains(direction)
+          ? Colors.red
+          : context.colorScheme.secondaryContainer;
       final w = Container(
         decoration: BoxDecoration(
-          color: errorButtons.contains(direction)
-              ? Colors.red
-              : context.colorScheme.secondaryContainer,
+          color: bg,
           border: .all(color: context.colorScheme.surface),
           borderRadius: radius ?? BorderRadius.circular(16),
         ),
@@ -564,57 +565,54 @@ class _DrawBluelineState extends State<DrawBlueline> {
               crossAxisAlignment: .stretch,
               children: [
                 SizedBox(
-                  height: 100,
+                  height: 128,
                   child: Row(
                     crossAxisAlignment: .stretch,
                     children: [
                       makeButton(
                         -1,
                         Icons.keyboard_arrow_left_rounded,
-                        radius: .only(topLeft: .circular(20)),
+                        radius: .only(topLeft: .circular(16)),
                       ),
                       makeButton(
                         1,
                         Icons.keyboard_arrow_right_rounded,
-                        radius: .only(topRight: .circular(20)),
+                        radius: .only(topRight: .circular(16)),
                       ),
                     ],
                   ),
                 ),
                 SizedBox(
-                  height: 100,
+                  height: 128,
                   child: makeButton(
                     0,
                     Icons.keyboard_arrow_down_rounded,
-                    radius: .vertical(bottom: .circular(20)),
+                    radius: .vertical(bottom: .circular(16)),
                     expand: false,
                   ),
                 ),
-                SizedBox(
-                  height: 100,
-                  child: prefs.manualFinish
-                      ? Padding(
-                          padding: .only(top: 25),
-                          child: OutlinedButton(
-                            style: .new(
-                              shape: .all(
-                                RoundedRectangleBorder(
-                                  borderRadius: .circular(20),
-                                ),
-                              ),
-                            ),
-                            onPressed: () {
-                              if (step == rows.length - 1) {
-                                widget.onDone(errors);
-                              } else {
-                                error();
-                              }
-                            },
-                            child: Text('Done'),
+                if (prefs.manualFinish)
+                  SizedBox(
+                    height: 128,
+                    child: Padding(
+                      padding: .only(top: 16),
+                      child: OutlinedButton(
+                        style: .new(
+                          shape: .all(
+                            RoundedRectangleBorder(borderRadius: .circular(16)),
                           ),
-                        )
-                      : null,
-                ),
+                        ),
+                        onPressed: () {
+                          if (step == rows.length - 1) {
+                            widget.onDone(errors);
+                          } else {
+                            error();
+                          }
+                        },
+                        child: Text('Done'),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

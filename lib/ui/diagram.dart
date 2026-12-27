@@ -44,28 +44,25 @@ class MethodDiagramViewerState extends State<MethodDiagramViewer>
     final focusButtons = widget.parsedMethod.insideBells.map((n) {
       final bgColor = MethodPainter.color(n, bg: focusBell != n);
       return Expanded(
-        child: Container(
-          decoration: BoxDecoration(color: bgColor),
-          child: Material(
-            type: .transparency,
-            child: InkWell(
-              onTap: () {
-                setState(() {
-                  focusBell = focusBell == n ? null : n;
-                });
-              },
-              child: SafeArea(
-                child: Container(
-                  alignment: .center,
-                  height: 64,
-                  child: Text(
-                    placeBellChars[n],
-                    style: context.textTheme.headlineLarge?.copyWith(
-                      fontWeight: .bold,
-                      color: focusBell == n
-                          ? textColourOn(bgColor)
-                          : MethodPainter.color(n),
-                    ),
+        child: Material(
+          color: bgColor,
+          child: InkWell(
+            onTap: () {
+              setState(() {
+                focusBell = focusBell == n ? null : n;
+              });
+            },
+            child: SafeArea(
+              child: Container(
+                alignment: .center,
+                height: 64,
+                child: Text(
+                  placeBellChars[n],
+                  style: context.textTheme.headlineLarge?.copyWith(
+                    fontWeight: .bold,
+                    color: focusBell == n
+                        ? textColourOn(bgColor)
+                        : MethodPainter.color(n),
                   ),
                 ),
               ),

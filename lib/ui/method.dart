@@ -184,7 +184,7 @@ class MethodViewerState extends State<MethodViewer>
       vsync: this,
       length: tabs.length,
       initialIndex: widget.initialTab.index,
-      animationDuration: Duration(milliseconds: 0),
+      animationDuration: Duration(milliseconds: 300),
     );
   }
 
@@ -292,19 +292,33 @@ class MethodViewerState extends State<MethodViewer>
             ],
           ),
         ),
-        Row(
-          children: [
-            for (final n in widget.parsedMethod.insideBells)
-              FocusButton(
-                n: n,
-                selected: focusBell == n,
-                onclick: () {
-                  setState(() {
-                    focusBell = focusBell == n ? null : n;
-                  });
-                },
+        ListenableBuilder(
+          listenable: _tabController.animation!,
+          builder: (context, child) {
+            final page = _tabController.animation!.value;
+            final val = clampDouble(min(page, 3 - page), 0, 1);
+            return ClipRect(
+              child: Align(
+                alignment: .topCenter,
+                heightFactor: val,
+                child: child!,
               ),
-          ],
+            );
+          },
+          child: Row(
+            children: [
+              for (final n in widget.parsedMethod.insideBells)
+                FocusButton(
+                  n: n,
+                  selected: focusBell == n,
+                  onclick: () {
+                    setState(() {
+                      focusBell = focusBell == n ? null : n;
+                    });
+                  },
+                ),
+            ],
+          ),
         ),
       ],
     );

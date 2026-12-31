@@ -2,6 +2,27 @@ import 'dart:math' show max;
 
 const String placeBellChars = '1234567890ETABCD';
 
+String stageName(int stage) => switch (stage) {
+  2 => "Two",
+  3 => "Singles",
+  4 => "Minimus",
+  5 => "Doubles",
+  6 => "Minor",
+  7 => "Triples",
+  8 => "Major",
+  9 => "Caters",
+  10 => "Royal",
+  11 => "Cinques",
+  12 => "Maximus",
+  13 => "Sextuples",
+  14 => "Fourteen",
+  15 => "Septuples",
+  16 => "Sixteen",
+  _ => throw ArgumentError.value(stage),
+};
+
+String toRowString(List<int> row) => row.map((e) => placeBellChars[e]).join();
+
 class ParsedMethod {
   final String placeNotation;
   final List<String> placeNotationChanges;
@@ -61,6 +82,15 @@ class ParsedMethod {
   }
 
   int nextPlaceBell(int placeBell) => rows.last.indexOf(placeBell);
+
+  List<int> get placeBellOrder {
+    if (insideBells.isEmpty) return [];
+    final ret = <int>[];
+    for (int x = insideBells.first; !ret.contains(x); x = nextPlaceBell(x)) {
+      ret.add(x);
+    }
+    return ret;
+  }
 
   Iterable<List<int>> get plainCourse sync* {
     List<int> lastRow = List.generate(stage, (i) => i);

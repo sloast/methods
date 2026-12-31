@@ -100,8 +100,14 @@ extension StringExtension on String {
   }
 }
 
-extension ListExtension<A, B> on List<(A, B)> {
+extension List2Extension<A, B> on List<(A, B)> {
   Iterable<R> map2<R>(final R Function(A, B) toElement) => map(t2(toElement));
+}
+
+extension IterableExtension1<T> on Iterable<T> {
+  List<T> intersperse(T separator) => [
+    for (final (i, e) in indexed) ...[if (i > 0) separator, e],
+  ];
 }
 
 extension BuildContextExtension on BuildContext {

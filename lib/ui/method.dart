@@ -311,32 +311,57 @@ class MethodViewerState extends State<MethodViewer>
 }
 
 class InfoPanel extends StatelessWidget {
-  const InfoPanel({super.key, required this.method, required this.methodData});
+  InfoPanel({super.key, required this.method, required this.methodData})
+    : parsed = methodData.parse();
 
   final Method? method;
   final MethodData methodData;
+  final ParsedMethod parsed;
+
+  late final int courseLength = parsed.plainCourse.length - 1;
 
   @override
   Widget build(BuildContext context) {
-    Widget entry(String label, Object? value, {void Function()? onTap}) =>
-        ListTile(
-          title: Text(label),
-          onTap:
-              onTap ??
-              () async {
-                await Clipboard.setData(ClipboardData(text: value.toString()));
-                if (context.mounted) {
-                  snackbar(context, 'Copied "$value"');
-                }
-              },
-          subtitle: Text(value.toString()),
-          titleTextStyle: context.textTheme.labelLarge?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-          ),
-          subtitleTextStyle: context.textTheme.bodyLarge?.copyWith(
-            color: context.colorScheme.onSurface,
-          ),
-        );
+    Widget entry(
+      String label,
+      Object? value, {
+      bool copy = false,
+      String? copyText,
+      void Function()? onTap,
+      Widget? trailingIcon,
+    }) => ListTile(
+      title: Text(label),
+      minTileHeight: 0,
+      shape: RoundedRectangleBorder(borderRadius: .circular(4)),
+      onTap: copy
+          ? () async {
+              final text = copyText ?? value.toString();
+              await Clipboard.setData(ClipboardData(text: text));
+              if (context.mounted) {
+                snackbar(context, 'Copied "$text"');
+              }
+            }
+          : onTap,
+      subtitle: Text(value.toString()),
+      titleTextStyle: context.textTheme.labelLarge?.copyWith(
+        color: context.colorScheme.onSurfaceVariant,
+      ),
+      subtitleTextStyle: context.textTheme.bodyLarge?.copyWith(
+        color: context.colorScheme.onSurface,
+      ),
+      trailing: trailingIcon ?? (copy ? Icon(Icons.copy_rounded) : null),
+    );
+
+    Widget row(List<Widget> children) => IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: .stretch,
+        children: children
+            .map<Widget>((e) => Expanded(child: e))
+            .intersperse(
+              const VerticalDivider(width: 1, indent: 8, endIndent: 8),
+            ),
+      ),
+    );
 
     return Container(
       padding: .symmetric(horizontal: 16),
@@ -344,14 +369,41 @@ class InfoPanel extends StatelessWidget {
         crossAxisAlignment: .start,
         spacing: 8,
         children: [
-          Header(text: "Method info"),
+          Header(text: "Basic info"),
           TileGroup(
             children: [
-              entry("Name", methodData.name),
-              entry("Place notation", methodData.placeNotation),
+              entry("Name", methodData.name, copy: true),
+              entry("Place notation", methodData.placeNotation, copy: true),
+              entry(
+                "Stage",
+                "${methodData.stage} (${stageName(methodData.stage)})",
+              ),
               if (methodData.libraryId != null)
                 entry("Complib ID", methodData.libraryId, onTap: () {}),
               if (method != null) entry("Local ID", method?.id),
+            ],
+          ),
+          Header(text: "Details"),
+          TileGroup(
+            children: [
+              entry("Place bell order", toRowString(parsed.placeBellOrder)),
+              entry("Lead end", toRowString(parsed.leadEnd ?? [])),
+            ],
+          ),
+          Header(text: "Stats"),
+          TileGroup(
+            children: [
+              row([
+                entry("Lead", "${parsed.length} rows"),
+                entry(
+                  "Course",
+                  "$courseLength rows / ${courseLength ~/ parsed.length} leads",
+                ),
+              ]),
+              row([
+                entry("Hunt bells", "${parsed.huntBells.length}"),
+                entry("Working bells", "${parsed.insideBells.length}"),
+              ]),
             ],
           ),
         ],

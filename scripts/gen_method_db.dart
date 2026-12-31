@@ -5,27 +5,6 @@ import 'dart:math';
 
 import 'package:xml/xml.dart';
 
-String stageName(int stage) {
-  return switch (stage) {
-    2 => "Two",
-    3 => "Singles",
-    4 => "Minimus",
-    5 => "Doubles",
-    6 => "Minor",
-    7 => "Triples",
-    8 => "Major",
-    9 => "Caters",
-    10 => "Royal",
-    11 => "Cinques",
-    12 => "Maximus",
-    13 => "Sextuples",
-    14 => "Fourteen",
-    15 => "Septuples",
-    16 => "Sixteen",
-    _ => throw ArgumentError.value(stage),
-  };
-}
-
 String concatWords(String? a, String? b) {
   a = a ?? "";
   b = b ?? "";

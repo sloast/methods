@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
 import 'package:methods/ui/util.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/method.dart';
 import '../core/model.dart';
@@ -379,7 +380,17 @@ class InfoPanel extends StatelessWidget {
                 "${methodData.stage} (${stageName(methodData.stage)})",
               ),
               if (methodData.libraryId != null)
-                entry("Complib ID", methodData.libraryId, onTap: () {}),
+                entry(
+                  "Complib ID",
+                  methodData.libraryId,
+                  onTap: () {
+                    final url = Uri.parse(
+                      "https://complib.org/method/${methodData.libraryId!}",
+                    );
+                    launchUrl(url);
+                  },
+                  trailingIcon: Icon(Icons.open_in_new_rounded),
+                ),
               if (method != null) entry("Local ID", method?.id),
             ],
           ),

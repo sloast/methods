@@ -25,26 +25,32 @@ class MyHomePage extends StatefulWidget {
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
+enum HomePageTab {
+  decks(
+    NavigationDestination(
+      label: 'Decks',
+      icon: Icon(Icons.library_books_outlined),
+      selectedIcon: Icon(Icons.library_books),
+    ),
+  ),
+  methods(
+    NavigationDestination(label: 'Methods', icon: Icon(Icons.search_rounded)),
+  ),
+  options(
+    NavigationDestination(
+      label: 'Options',
+      icon: Icon(Icons.settings_outlined),
+      selectedIcon: Icon(Icons.settings),
+    ),
+  );
+
+  const HomePageTab(this.dest);
+
+  final NavigationDestination dest;
+}
+
 class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   final scaffoldKey = GlobalKey<ScaffoldState>();
-  static const List<NavigationDestination> destinations =
-      <NavigationDestination>[
-        NavigationDestination(
-          label: 'Decks',
-          icon: Icon(Icons.library_books_outlined),
-          selectedIcon: Icon(Icons.library_books),
-        ),
-        NavigationDestination(
-          label: 'Methods',
-          icon: Icon(Icons.search_rounded),
-        ),
-        NavigationDestination(
-          label: 'Options',
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-        ),
-      ];
-
   late final Repository repo = context.read();
   late final Prefs prefs = context.read();
   late final MethodLibrary methodLibrary = context.read();
@@ -52,14 +58,23 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   final searchController = TextEditingController();
   String? searchQuery;
   late Future<List<(Method, int)>> decks;
-  late List<MethodData> libraryMethods;
+  List<MethodData> libraryMethods = [];
 
-  int currentPageIndex = 0;
+  HomePageTab currentTab = .decks;
 
   void reload([dynamic _]) {
-    decks = repo.listDecksAndDueCount();
-    runSearch();
+    setState(() {
+      decks = repo.listDecksAndDueCount();
+    });
+    if (currentTab == .methods) runSearch();
   }
+
+  void goto(HomePageTab tab) {
+    currentTab = tab;
+    reload();
+  }
+
+  void gotoIndex(int index) => goto(HomePageTab.values[index]);
 
   void runSearch([String? query]) {
     final q = (searchQuery = query ?? searchQuery ?? '').toLowerCase();
@@ -85,6 +100,13 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == .resumed) reload();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -154,9 +176,20 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
         ),
       ),
       ifEmpty: () => Center(
-        child: Text(
-          "You don't have any decks.\nGo to Methods and press the + next to a method to start learning.",
-          textAlign: .center,
+        child: Column(
+          mainAxisAlignment: .center,
+          spacing: 8,
+          children: [
+            Text(
+              "You don't have any decks.\nGo to Methods and press the + next to a method to start learning.",
+              textAlign: .center,
+            ),
+            FilledButton.icon(
+              onPressed: () => goto(.methods),
+              icon: Icon(Icons.search_rounded),
+              label: Text("Go to Methods"),
+            ),
+          ],
         ),
       ),
     );
@@ -311,7 +344,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
       key: scaffoldKey,
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: currentPageIndex == 1
+        title: currentTab == .methods
             ? TextField(
                 controller: searchController,
                 enableSuggestions: false,
@@ -328,10 +361,14 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
                 ),
                 onChanged: runSearch,
               )
-            : Text(destinations[currentPageIndex].label),
+            : Text(currentTab.dest.label),
       ),
       body: SafeArea(
-        child: [decksPage, methodsPage, settingsPage][currentPageIndex],
+        child: switch (currentTab) {
+          .decks => decksPage,
+          .methods => methodsPage,
+          .options => settingsPage,
+        },
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => (context.push((ctx) => ReviewPage()).then(reload),),
@@ -341,33 +378,23 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
       ),
 
       drawer: NavigationDrawer(
-        onDestinationSelected: (int index) {
-          setState(() {
-            currentPageIndex = index;
-          });
-        },
-        selectedIndex: currentPageIndex,
+        onDestinationSelected: gotoIndex,
+        selectedIndex: currentTab.index,
         children: [
           CloseButton(onPressed: () => Navigator.of(context).pop()),
-          ...destinations.map(
-            (d) => NavigationDrawerDestination(
-              label: Text(d.label),
-              icon: d.icon,
-              selectedIcon: d.selectedIcon,
+          for (final t in HomePageTab.values)
+            NavigationDrawerDestination(
+              label: Text(t.dest.label),
+              icon: t.dest.icon,
+              selectedIcon: t.dest.selectedIcon,
             ),
-          ),
         ],
       ),
 
       bottomNavigationBar: NavigationBar(
-        onDestinationSelected: (int index) {
-          setState(() {
-            currentPageIndex = index;
-          });
-          reload();
-        },
-        selectedIndex: currentPageIndex,
-        destinations: destinations,
+        onDestinationSelected: gotoIndex,
+        selectedIndex: currentTab.index,
+        destinations: [for (final t in HomePageTab.values) t.dest],
       ),
     );
   }

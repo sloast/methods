@@ -1,130 +1,9 @@
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
 import '../core/method.dart';
 import '../util/util.dart';
-
-class MethodDiagramViewer extends StatefulWidget {
-  const MethodDiagramViewer({super.key, required this.parsedMethod});
-
-  final ParsedMethod parsedMethod;
-
-  @override
-  State<StatefulWidget> createState() => MethodDiagramViewerState();
-}
-
-class MethodDiagramViewerState extends State<MethodDiagramViewer>
-    with SingleTickerProviderStateMixin {
-  static const List<Tab> tabs = [Tab(text: "Grid"), Tab(text: "Line")];
-
-  late TabController _tabController;
-
-  double scale = 1;
-  double scaleOffset = 1;
-  int? focusBell;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(vsync: this, length: tabs.length);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final grid = _tabController.index == 0;
-
-    final focusButtons = widget.parsedMethod.insideBells.map((n) {
-      final bgColor = MethodPainter.color(n, bg: focusBell != n);
-      return Expanded(
-        child: Material(
-          color: bgColor,
-          child: InkWell(
-            onTap: () {
-              setState(() {
-                focusBell = focusBell == n ? null : n;
-              });
-            },
-            child: SafeArea(
-              child: Container(
-                alignment: .center,
-                height: 64,
-                child: Text(
-                  placeBellChars[n],
-                  style: context.textTheme.headlineLarge?.copyWith(
-                    fontWeight: .bold,
-                    color: focusBell == n
-                        ? textColourOn(bgColor)
-                        : MethodPainter.color(n),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }).toList();
-
-    return Column(
-      children: [
-        TabBar(
-          controller: _tabController,
-          onTap: (_) {
-            setState(() {});
-          },
-          tabs: tabs,
-        ),
-        Expanded(
-          child: GestureDetector(
-            onScaleStart: (d) {
-              scaleOffset = scale - 1;
-            },
-            onScaleUpdate: (d) {
-              setState(() {
-                scale = clampDouble(d.verticalScale + scaleOffset, 0.2, 1.0);
-              });
-            },
-            onScaleEnd: (d) {},
-            onDoubleTap: () {
-              setState(() {
-                scale = scale > 0.8 ? 0.25 : 1.0;
-              });
-            },
-            child: grid
-                ? Container(
-                    alignment: .topCenter,
-                    child: MethodDiagram.grid(
-                      method: widget.parsedMethod,
-                      focusBell: focusBell,
-                    ),
-                  )
-                : ListView(
-                    padding: .all(16),
-                    children: [
-                      Container(
-                        alignment: .topCenter,
-                        child: MethodDiagram.line(
-                          method: widget.parsedMethod,
-                          focusBell: focusBell,
-                          scale: scale,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-        Row(children: focusButtons),
-      ],
-    );
-  }
-}
 
 class MethodDiagram extends StatelessWidget {
   const MethodDiagram({
@@ -324,7 +203,7 @@ class MethodPainter extends CustomPainter {
       for (final int n in unfocusedBells) {
         for (final (i, r) in method.indexed) {
           final e = r.indexOf(n);
-          if (i == -1) continue;
+          if (e == -1) continue;
 
           textPainter.text = TextSpan(
             text: placeBellChars[n],

@@ -13,7 +13,6 @@ import '../db/json.dart';
 import '../db/repo.dart';
 import '../util/util.dart';
 
-import 'deck.dart';
 import 'edit.dart';
 import 'method.dart';
 import 'review.dart';
@@ -169,8 +168,9 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
             },
             trailing: IconButton(
               icon: Icon(Icons.settings),
-              onPressed: () =>
-                  context.push((_) => DeckViewPage(method: m)).then(reload),
+              onPressed: () => context
+                  .push((_) => MethodViewPage(method: m, initialTab: .deck))
+                  .then(reload),
             ),
           ),
         ),

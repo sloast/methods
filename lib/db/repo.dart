@@ -130,6 +130,26 @@ class Repository {
     await udb.methods.deleteWhere((m) => m.id.equals(id));
   }
 
+  Stream<(m.Method?, List<m.MethodCard>)> watchDeck(
+    int id, {
+    bool library = false,
+  }) {
+    final query =
+        udb.methods.select().join([
+          leftOuterJoin(udb.cards, udb.cards.method.equalsExp(udb.methods.id)),
+        ])..where(
+          library
+              ? udb.methods.libraryId.equals(id)
+              : udb.methods.id.equals(id),
+        );
+    return query.watch().map(
+      (l) => (
+        l.firstOrNull?.readTable(udb.methods).toMethod(),
+        l.map((r) => r.readTableOrNull(udb.cards)?.toCard()).nonNulls.toList(),
+      ),
+    );
+  }
+
   // Card
 
   Future<List<m.MethodCard>> listCards({int? methodId}) async {

@@ -6,7 +6,7 @@ import '../core/model.dart';
 import '../db/repo.dart';
 import '../util/util.dart';
 
-import 'diagram.dart';
+import 'method.dart';
 
 class EditPage extends StatefulWidget {
   const EditPage({super.key, this.method});
@@ -160,8 +160,13 @@ class _EditPageState extends State<EditPage> {
               ),
             ),
             Expanded(
-              child: MethodDiagramViewer(
-                parsedMethod: parsedMethod ?? .empty(),
+              child: MethodViewer(
+                methodData: MethodData(
+                  name: name ?? "Untitled",
+                  placeNotation: parsedMethod?.placeNotation ?? '',
+                  stage: parsedMethod?.stage ?? 0,
+                  libraryId: null,
+                ),
               ),
             ),
           ],

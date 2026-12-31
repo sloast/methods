@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
+import 'package:methods/ui/util.dart';
 import 'package:provider/provider.dart';
 
 import '../core/library.dart';
@@ -57,7 +58,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   final searchController = TextEditingController();
   String? searchQuery;
   late Future<List<(Method, int)>> decks;
-  List<MethodData> libraryMethods = [];
+  late List<MethodData> libraryMethods = methodLibrary.search("");
 
   HomePageTab currentTab = .decks;
 
@@ -145,81 +146,98 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
     );
 
     // Decks
-    final decksPage = list(
-      decks,
-      t2<Method, int, Widget>(
-        (m, i) => Card(
-          child: ListTile(
-            leading: stageIcon(m.data.stage),
-            title: Text(m.data.name),
-            subtitle: Text(
-              "$i to review",
-              style: .new(
-                color: switch (i) {
-                  0 => Colors.grey,
-                  _ => Colors.greenAccent,
-                },
-              ),
+    final decksPage = FutureBuilder(
+      future: decks,
+      builder: (ctx, snapshot) {
+        if (snapshot.hasError) error(ctx, 'Error: ${snapshot.error}');
+        if (snapshot.data?.isEmpty == true) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: .center,
+              spacing: 8,
+              children: [
+                Text(
+                  "You don't have any decks.\nGo to Methods and press the + next to a method to start learning.",
+                  textAlign: .center,
+                ),
+                FilledButton.icon(
+                  onPressed: () => goto(.methods),
+                  icon: Icon(Icons.search_rounded),
+                  label: Text("Go to Methods"),
+                ),
+              ],
             ),
-            onTap: () async {
-              if (context.mounted) {
-                context.push((_) => MethodViewPage(method: m));
-              }
-            },
-            trailing: IconButton(
-              icon: Icon(Icons.settings),
-              onPressed: () => context
-                  .push((_) => MethodViewPage(method: m, initialTab: .deck))
-                  .then(reload),
+          );
+        }
+        Widget elem(Method m, int i) => ListTile(
+          leading: stageIcon(m.data.stage),
+          title: Text(m.data.name),
+          subtitle: Text(
+            "$i to review",
+            style: .new(
+              color: switch (i) {
+                0 => Colors.grey,
+                _ => Colors.greenAccent,
+              },
             ),
           ),
-        ),
-      ),
-      ifEmpty: () => Center(
-        child: Column(
-          mainAxisAlignment: .center,
-          spacing: 8,
+          onTap: () async {
+            if (context.mounted) {
+              context.push((_) => MethodViewPage(method: m));
+            }
+          },
+          trailing: IconButton(
+            icon: Icon(Icons.settings),
+            onPressed: () => context
+                .push((_) => MethodViewPage(method: m, initialTab: .deck))
+                .then(reload),
+          ),
+        );
+
+        return ListView(
+          padding: .all(16),
           children: [
-            Text(
-              "You don't have any decks.\nGo to Methods and press the + next to a method to start learning.",
-              textAlign: .center,
-            ),
-            FilledButton.icon(
-              onPressed: () => goto(.methods),
-              icon: Icon(Icons.search_rounded),
-              label: Text("Go to Methods"),
+            TileGroup(
+              children:
+                  snapshot.data?.map((t) => elem(t.$1, t.$2)).toList() ?? [],
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
+
+    Widget methodTile(BuildContext context, int i) {
+      final m = libraryMethods[i];
+      return GroupedTile(
+        index: i,
+        length: libraryMethods.length,
+        padding: .only(bottom: 2),
+        child: ListTile(
+          leading: stageIcon(m.stage),
+          title: Text(m.name, maxLines: 1),
+          onTap: () async => context
+              .push((ctx) => MethodViewPage.library(methodData: m))
+              .then(reload),
+          trailing: IconButton(
+            onPressed: () async {
+              await repo.createDeck(m);
+              if (context.mounted) {
+                snackbar(context, "Created deck for ${m.name}");
+              }
+              reload();
+            },
+            icon: Icon(Icons.add_rounded),
+          ),
+        ),
+      );
+    }
 
     // Methods
     final methodsPage = ListView.builder(
       padding: .all(8),
       itemCount: libraryMethods.length,
-      itemBuilder: (context, i) {
-        final m = libraryMethods[i];
-        return Card(
-          child: ListTile(
-            leading: stageIcon(m.stage),
-            title: Text(m.name),
-            onTap: () async => context
-                .push((ctx) => MethodViewPage.library(methodData: m))
-                .then(reload),
-            trailing: IconButton(
-              onPressed: () async {
-                await repo.createDeck(m);
-                if (context.mounted) {
-                  snackbar(context, "Created deck for ${m.name}");
-                }
-                reload();
-              },
-              icon: Icon(Icons.add_rounded),
-            ),
-          ),
-        );
-      },
+      itemBuilder: methodTile,
+      prototypeItem: methodTile(context, 0),
     );
 
     // Settings

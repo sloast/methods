@@ -18,7 +18,7 @@ class MethodCard with MethodCardMappable {
   final bool paused;
   final bool learned;
 
-  MethodCard({
+  const MethodCard({
     required this.id,
     required this.card,
     required this.method,
@@ -35,7 +35,7 @@ class Method with MethodMappable {
   final MethodData data;
   final bool hasDeck;
 
-  Method({required this.id, required this.data, required this.hasDeck});
+  const Method({required this.id, required this.data, required this.hasDeck});
 
   ParsedMethod parse() => data.parse();
 }
@@ -47,7 +47,7 @@ class MethodData with MethodDataMappable {
   final int stage;
   final int? libraryId;
 
-  MethodData({
+  const MethodData({
     required this.name,
     required this.placeNotation,
     required this.stage,

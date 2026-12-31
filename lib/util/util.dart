@@ -8,30 +8,6 @@ void snackbar(BuildContext context, String text) {
 
 void error(BuildContext context, dynamic e) => snackbar(context, e.toString());
 
-Widget list<T>(
-  Future<List<T>> future,
-  Widget Function(T) f, {
-  bool expanded = false,
-  Widget Function()? ifEmpty,
-}) {
-  final fb = FutureBuilder(
-    future: future,
-    builder: (ctx, snapshot) {
-      if (snapshot.hasError) {
-        error(ctx, 'Error: ${snapshot.error}');
-      }
-      if (ifEmpty != null && snapshot.data?.isEmpty == true) {
-        return ifEmpty();
-      }
-      return ListView(
-        padding: .all(8),
-        children: snapshot.data?.map(f).toList() ?? [],
-      );
-    },
-  );
-  return expanded ? Expanded(child: fb) : fb;
-}
-
 R Function((A, B)) t2<A, B, R>(R Function(A, B) f) =>
     (t) => f(t.$1, t.$2);
 

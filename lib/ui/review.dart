@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
+import 'package:methods/core/review.dart';
 import 'package:provider/provider.dart';
 
 import '../core/method.dart';
@@ -14,8 +15,6 @@ import '../util/util.dart';
 
 import 'diagram.dart';
 
-enum ReviewState { learning, reviewing, done }
-
 class ReviewPage extends StatefulWidget {
   const ReviewPage({super.key});
 
@@ -24,24 +23,14 @@ class ReviewPage extends StatefulWidget {
 }
 
 class _ReviewPageState extends State<ReviewPage> {
-  static final ratings = [
-    (fsrs.Rating.again, Icons.replay_rounded),
-    (fsrs.Rating.hard, Icons.warning_amber_rounded),
-    (fsrs.Rating.good, Icons.thumb_up_rounded),
-    (fsrs.Rating.easy, Icons.emoji_emotions_rounded),
-  ];
   late final Repository repo = context.read();
+  late final Prefs prefs = context.read();
+  late final fsrs.Scheduler scheduler = context.read();
 
-  MethodCard? mcard;
-  Method? method;
-  ParsedMethod? parsedMethod;
+  Method? get method => controller?.method;
+  ParsedMethod? get parsedMethod => controller?.parsed;
 
-  ReviewState state = .reviewing;
-  int errors = 0;
-  fsrs.Rating rating = .again;
-
-  HashMap<fsrs.Rating, ({fsrs.Card card, fsrs.ReviewLog reviewLog})> reviewed =
-      .new();
+  ReviewController? controller;
 
   Future<void> nextCard() async {
     final next = await repo.nextCard();
@@ -55,22 +44,19 @@ class _ReviewPageState extends State<ReviewPage> {
     final (c, m) = next;
 
     setState(() {
-      mcard = c;
-      method = m;
-      parsedMethod = m.parse();
-      state = .reviewing;
-      errors = 0;
+      controller = ReviewController(
+        repo: repo,
+        prefs: prefs,
+        scheduler: scheduler,
+        method: m,
+        card: c,
+      );
+      controller?.addListener(() => setState(() {}));
     });
   }
 
   Future<void> review(fsrs.Scheduler scheduler) async {
-    final c = mcard;
-    if (c == null) return;
-    final (:card, :reviewLog) = reviewed[rating]!;
-    Future.wait([
-      repo.updateCard(c.id, card: card),
-      repo.createReviewLog(reviewLog),
-    ]);
+    controller!.saveReview();
     await nextCard();
   }
 
@@ -82,35 +68,15 @@ class _ReviewPageState extends State<ReviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final fsrs.Scheduler scheduler = context.watch();
-
-    done(int errors) async {
-      setState(() {
-        for (final (r, _) in ratings) {
-          reviewed[r] = scheduler.reviewCard(mcard!.card, r);
-        }
-        state = .done;
-        this.errors = errors;
-        rating = switch (errors) {
-          0 => .good,
-          _ => .again,
-        };
-      });
-    }
-
+    final controller = this.controller;
     return Scaffold(
       appBar: AppBar(title: Text(method?.data.name ?? 'Review')),
       body: SafeArea(
-        child: parsedMethod != null && method != null
-            ? switch (state) {
+        child: controller != null
+            ? switch (controller.step) {
                 .learning => Text('new'),
 
-                .reviewing => ReviewPlaceBell(
-                  name: method!.data.name,
-                  method: parsedMethod!,
-                  placeBell: mcard!.placeBell,
-                  onDone: done,
-                ),
+                .reviewing => ReviewPlaceBell(controller: controller),
 
                 .done => Column(
                   spacing: 32,
@@ -118,9 +84,13 @@ class _ReviewPageState extends State<ReviewPage> {
                     Expanded(
                       child: Center(
                         child: Text(
-                          errors == 0 ? "OK" : "$errors errors",
+                          controller.errors == 0
+                              ? "OK"
+                              : "${controller.errors} errors",
                           style: context.textTheme.displayMedium?.copyWith(
-                            color: errors == 0 ? Colors.green : Colors.red,
+                            color: controller.errors == 0
+                                ? Colors.green
+                                : Colors.red,
                           ),
                         ),
                       ),
@@ -145,7 +115,7 @@ class _ReviewPageState extends State<ReviewPage> {
                         style: SegmentedButton.styleFrom(
                           visualDensity: VisualDensity.standard,
                           selectedForegroundColor: Colors.black,
-                          selectedBackgroundColor: switch (rating) {
+                          selectedBackgroundColor: switch (controller.rating) {
                             .again => Colors.red.shade400,
                             .hard => Colors.amber,
                             .good => Colors.green,
@@ -155,28 +125,32 @@ class _ReviewPageState extends State<ReviewPage> {
                             borderRadius: .all(.circular(15)),
                           ),
                         ),
-                        selected: .of([rating]),
+                        selected: .of([controller.rating]),
                         onSelectionChanged: (s) {
-                          setState(() => rating = s.first);
+                          setState(() => controller.rating = s.first);
                         },
                         showSelectedIcon: false,
-                        segments: ratings
-                            .map2(
-                              (value, icon) => ButtonSegment(
-                                value: value,
-                                icon: Icon(icon),
+                        segments: fsrs.Rating.values
+                            .map(
+                              (r) => ButtonSegment(
+                                value: r,
+                                icon: Icon(switch (r) {
+                                  .again => Icons.replay_rounded,
+                                  .hard => Icons.warning_amber_rounded,
+                                  .good => Icons.thumb_up_rounded,
+                                  .easy => Icons.emoji_emotions_rounded,
+                                }),
                                 label: Column(
                                   children: [
-                                    Text(
-                                      value.name.capitalize(),
-                                      softWrap: false,
-                                    ),
+                                    Text(r.name.capitalize(), softWrap: false),
                                     Text(
                                       (() {
-                                        final c = mcard?.card;
-                                        if (c == null) return '-';
-                                        final (:card, :reviewLog) =
-                                            reviewed[value]!;
+                                        final t = controller.reviewed
+                                            .elementAtOrNull(r.index);
+                                        if (t == null) {
+                                          return '-';
+                                        }
+                                        final (:card, :reviewLog) = t;
                                         final time = card.due.difference(
                                           reviewLog.reviewDateTime,
                                         );
@@ -227,172 +201,36 @@ class _PracticePageState extends State<PracticePage> {
       appBar: AppBar(title: Text(widget.method.name)),
       body: SafeArea(
         child: ReviewPlaceBell(
-          name: widget.method.name,
-          method: widget.parsed,
-          placeBell: placeBell ?? widget.parsed.insideBells[0],
-          onDone: (_) => context.pop(),
+          controller: PracticeController(
+            data: widget.method,
+            placeBell: placeBell ?? widget.parsed.insideBells[0],
+            type: .blueline,
+            onDone: () => context.pop(),
+          ),
         ),
       ),
     );
   }
 }
 
-class ReviewPlaceBell extends StatefulWidget {
-  const ReviewPlaceBell({
-    super.key,
-    required this.name,
-    required this.method,
-    required this.placeBell,
-    required this.onDone,
-  });
+class ReviewPlaceBell extends StatelessWidget {
+  const ReviewPlaceBell({super.key, required this.controller});
 
-  final String name;
-  final ParsedMethod method;
-  final int placeBell;
-  final void Function(int) onDone;
-
-  @override
-  State<StatefulWidget> createState() => _ReviewPlaceBellState();
-}
-
-class _ReviewPlaceBellState extends State<ReviewPlaceBell> {
-  late final Prefs prefs = context.read();
-
-  int state = 0;
-  int errors = 0;
-  Set<int> errorButtons = {};
-
-  void onDone(int errors) {
-    widget.onDone(errors + this.errors);
-  }
-
-  void onInput(int n) {
-    HapticFeedback.lightImpact();
-    if (n == widget.method.nextPlaceBell(widget.placeBell)) {
-      setState(() {
-        state = 1;
-      });
-    } else {
-      setState(() {
-        errors++;
-        errorButtons.add(n);
-      });
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-
-    if (!prefs.testOrder) state = 1;
-  }
+  final QuestionController controller;
 
   @override
   Widget build(BuildContext context) {
-    return switch (state) {
-      0 => Container(
-        padding: .all(16),
-        child: Column(
-          crossAxisAlignment: .center,
-          mainAxisAlignment: .end,
-          spacing: 8,
-          children: [
-            Text(
-              widget.name,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            Text(
-              '${ordinalString(widget.placeBell + 1)} place bell',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text("Which place bell is next?"),
-            DefaultTextStyle(
-              style: context.textTheme.headlineMedium!.copyWith(
-                fontWeight: .bold,
-              ),
-              child: Row(
-                mainAxisSize: .min,
-                spacing: 8,
-                children: [
-                  Text(
-                    "${widget.placeBell + 1}",
-                    style: .new(color: MethodPainter.color(widget.placeBell)),
-                  ),
-                  Icon(Icons.arrow_forward_rounded, fontWeight: .bold),
-                  Text("?", style: .new(color: Colors.grey)),
-                ],
-              ),
-            ),
-            SizedBox(height: 32),
-
-            for (int i = 0; i < 4 || i * 3 < widget.method.stage; i++)
-              Row(
-                spacing: 8,
-                mainAxisAlignment: .center,
-                children: [
-                  for (int n = (i * 3); n < (i * 3) + 3; n++)
-                    () {
-                      final enabled =
-                          n != widget.placeBell &&
-                          widget.method.insideBells.contains(n);
-                      final isError = errorButtons.contains(n);
-                      final bg = enabled
-                          ? isError
-                                ? Colors.red
-                                : MethodPainter.color(n, bg: true)
-                          : context.colorScheme.surfaceContainer;
-                      final textStyle = context.textTheme.headlineLarge
-                          ?.copyWith(
-                            fontWeight: .bold,
-                            color: enabled
-                                ? isError
-                                      ? Colors.white
-                                      : MethodPainter.color(n)
-                                : Colors.grey.shade800,
-                          );
-                      final text = n < widget.method.stage ? "${n + 1}" : "";
-                      return SizedBox.square(
-                        dimension: 80,
-                        child: Material(
-                          color: bg,
-                          borderRadius: .circular(8),
-                          clipBehavior: .antiAlias,
-                          child: InkWell(
-                            onTap: enabled ? () => onInput(n) : null,
-                            child: Center(child: Text(text, style: textStyle)),
-                          ),
-                        ),
-                      );
-                    }(),
-                ],
-              ),
-          ],
-        ),
-      ),
-      1 => DrawBlueline(
-        name: widget.name,
-        method: widget.method,
-        placeBell: widget.placeBell,
-        onDone: onDone,
-      ),
-      _ => Text("Invalid state $state"),
+    return switch (controller.type) {
+      .nextPlaceBell => NextPlaceBell(controller: controller),
+      .blueline => DrawBlueline(controller: controller),
     };
   }
 }
 
 class DrawBlueline extends StatefulWidget {
-  const DrawBlueline({
-    super.key,
-    required this.name,
-    required this.method,
-    required this.placeBell,
-    required this.onDone,
-  });
+  const DrawBlueline({super.key, required this.controller});
 
-  final String name;
-  final ParsedMethod method;
-  final int placeBell;
-  final void Function(int) onDone;
+  final QuestionController controller;
 
   @override
   State<StatefulWidget> createState() => _DrawBluelineState();
@@ -400,13 +238,13 @@ class DrawBlueline extends StatefulWidget {
 
 class _DrawBluelineState extends State<DrawBlueline> {
   late final Prefs prefs = context.read();
+  QuestionController get controller => widget.controller;
 
   final FocusNode _focusNode = FocusNode();
   late final _scrollController = ScrollController();
-  late final List<List<int>> rows = widget.method.rows.toList();
+  late final List<List<int>> rows = widget.controller.parsed.rows.toList();
 
   int step = 0;
-  int errors = 0;
   final HashSet<int> errorButtons = HashSet();
 
   void scrollDown() {
@@ -420,23 +258,19 @@ class _DrawBluelineState extends State<DrawBlueline> {
     }
   }
 
-  void error() {
-    setState(() {
-      errors++;
-    });
-  }
+  void error() => controller.error();
 
   bool input(int direction, {bool safe = false}) {
     if (step >= rows.length - 1) {
       if (!safe) error();
       return false;
     }
-    final int pos = rows[step].indexOf(widget.placeBell);
+    final int pos = rows[step].indexOf(controller.placeBell);
     final int next = pos + direction;
     final row = rows[step + 1];
     if (next < 0 ||
         next >= row.length ||
-        row.elementAtOrNull(next) != widget.placeBell) {
+        row.elementAtOrNull(next) != controller.placeBell) {
       if (!safe) {
         error();
         errorButtons.add(direction);
@@ -451,7 +285,7 @@ class _DrawBluelineState extends State<DrawBlueline> {
     });
     if (step == rows.length - 1 && !prefs.manualFinish) {
       Future.delayed(.new(milliseconds: 250), () {
-        widget.onDone(errors);
+        controller.done();
       });
     }
     return true;
@@ -531,16 +365,16 @@ class _DrawBluelineState extends State<DrawBlueline> {
                         crossAxisAlignment: .center,
                         children: [
                           Text(
-                            widget.name,
+                            controller.name,
                             style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           Text(
-                            '${ordinalString(widget.placeBell + 1)} place bell',
+                            '${ordinalString(controller.placeBell + 1)} place bell',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           MethodDiagram.review(
-                            method: widget.method,
-                            placeBell: widget.placeBell,
+                            method: controller.parsed,
+                            placeBell: controller.placeBell,
                             step: step,
                             drawLeadEnds: !prefs.manualFinish,
                             hideTreble: prefs.hideTreble,
@@ -557,9 +391,11 @@ class _DrawBluelineState extends State<DrawBlueline> {
                     child: Padding(
                       padding: .all(8),
                       child: Text(
-                        "Errors: $errors",
+                        "Errors: ${controller.errors}",
                         style: context.textTheme.titleMedium?.copyWith(
-                          color: errors > 0 ? Colors.red : Colors.green,
+                          color: controller.errors > 0
+                              ? Colors.red
+                              : Colors.green,
                         ),
                       ),
                     ),
@@ -613,7 +449,7 @@ class _DrawBluelineState extends State<DrawBlueline> {
                         ),
                         onPressed: () {
                           if (step == rows.length - 1) {
-                            widget.onDone(errors);
+                            controller.done();
                           } else {
                             error();
                           }
@@ -625,6 +461,115 @@ class _DrawBluelineState extends State<DrawBlueline> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class NextPlaceBell extends StatefulWidget {
+  const NextPlaceBell({super.key, required this.controller});
+
+  final QuestionController controller;
+
+  @override
+  State<StatefulWidget> createState() => NextPlaceBellState();
+}
+
+class NextPlaceBellState extends State<NextPlaceBell> {
+  QuestionController get controller => widget.controller;
+  ParsedMethod get method => widget.controller.parsed;
+  Set<int> errorButtons = {};
+
+  void onInput(int n) {
+    HapticFeedback.lightImpact();
+    if (n == method.nextPlaceBell(controller.placeBell)) {
+      controller.done();
+    } else {
+      controller.error();
+      setState(() {
+        errorButtons.add(n);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: .all(16),
+      child: Column(
+        crossAxisAlignment: .center,
+        mainAxisAlignment: .end,
+        spacing: 8,
+        children: [
+          Text(
+            controller.name,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          Text(
+            '${ordinalString(controller.placeBell + 1)} place bell',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text("Which place bell is next?"),
+          DefaultTextStyle(
+            style: context.textTheme.headlineMedium!.copyWith(
+              fontWeight: .bold,
+            ),
+            child: Row(
+              mainAxisSize: .min,
+              spacing: 8,
+              children: [
+                Text(
+                  "${controller.placeBell + 1}",
+                  style: .new(color: MethodPainter.color(controller.placeBell)),
+                ),
+                Icon(Icons.arrow_forward_rounded, fontWeight: .bold),
+                Text("?", style: .new(color: Colors.grey)),
+              ],
+            ),
+          ),
+          SizedBox(height: 32),
+
+          for (int i = 0; i < 4 || i * 3 < method.stage; i++)
+            Row(
+              spacing: 8,
+              mainAxisAlignment: .center,
+              children: [
+                for (int n = (i * 3); n < (i * 3) + 3; n++)
+                  () {
+                    final enabled =
+                        n != controller.placeBell &&
+                        method.insideBells.contains(n);
+                    final isError = errorButtons.contains(n);
+                    final bg = enabled
+                        ? isError
+                              ? Colors.red
+                              : MethodPainter.color(n, bg: true)
+                        : context.colorScheme.surfaceContainer;
+                    final textStyle = context.textTheme.headlineLarge?.copyWith(
+                      fontWeight: .bold,
+                      color: enabled
+                          ? isError
+                                ? Colors.white
+                                : MethodPainter.color(n)
+                          : Colors.grey.shade800,
+                    );
+                    final text = n < method.stage ? "${n + 1}" : "";
+                    return SizedBox.square(
+                      dimension: 80,
+                      child: Material(
+                        color: bg,
+                        borderRadius: .circular(8),
+                        clipBehavior: .antiAlias,
+                        child: InkWell(
+                          onTap: enabled ? () => onInput(n) : null,
+                          child: Center(child: Text(text, style: textStyle)),
+                        ),
+                      ),
+                    );
+                  }(),
+              ],
+            ),
         ],
       ),
     );

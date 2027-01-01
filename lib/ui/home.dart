@@ -181,11 +181,8 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
               },
             ),
           ),
-          onTap: () async {
-            if (context.mounted) {
-              context.push((_) => MethodViewPage(method: m));
-            }
-          },
+          onTap: () =>
+              context.push((_) => MethodViewPage(method: m)).then(reload),
           trailing: IconButton(
             icon: Icon(Icons.settings),
             onPressed: () => context

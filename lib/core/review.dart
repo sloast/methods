@@ -28,6 +28,7 @@ class ReviewController extends ChangeNotifier implements QuestionController {
     required this.scheduler,
     required this.method,
     required this.card,
+    required this.onSave,
   }) : _step = card.learned ? .reviewing : .learning,
        _type = switch (card.type) {
          .placeBell => prefs.testOrder ? .nextPlaceBell : .blueline,
@@ -50,6 +51,8 @@ class ReviewController extends ChangeNotifier implements QuestionController {
   final MethodCard card;
   @override
   final ParsedMethod parsed;
+  final void Function() onSave;
+
   @override
   String get name => method.data.name;
 
@@ -113,6 +116,7 @@ class ReviewController extends ChangeNotifier implements QuestionController {
       repo.updateCard(card.id, card: selected.card),
       repo.createReviewLog(selected.reviewLog),
     ]);
+    onSave();
   }
 }
 

@@ -19,18 +19,25 @@ import 'review.dart';
 import 'util.dart';
 
 class MethodViewPage extends StatefulWidget {
-  MethodViewPage({super.key, required Method method, this.initialTab})
-    : method = method,
-      methodData = method.data;
+  MethodViewPage({
+    super.key,
+    required Method method,
+    this.initialTab,
+    this.initialPlaceBell,
+  }) : method = method,
+       methodData = method.data;
+
   const MethodViewPage.library({
     super.key,
     required this.methodData,
     this.initialTab,
+    this.initialPlaceBell,
   }) : method = null;
 
   final Method? method;
   final MethodData methodData;
   final MethodViewerTab? initialTab;
+  final int? initialPlaceBell;
 
   @override
   State<MethodViewPage> createState() => _MethodViewPageState();
@@ -120,6 +127,7 @@ class _MethodViewPageState extends State<MethodViewPage> {
       method: method,
       cards: cards,
       initialTab: widget.initialTab ?? MethodViewer._defaultInitialTab,
+      initialPlaceBell: widget.initialPlaceBell,
     );
   }
 
@@ -143,6 +151,7 @@ class MethodViewer extends StatefulWidget {
     this.method,
     this.cards = const [],
     this.initialTab = _defaultInitialTab,
+    this.initialPlaceBell,
   });
 
   static const MethodViewerTab _defaultInitialTab = .grid;
@@ -154,6 +163,7 @@ class MethodViewer extends StatefulWidget {
     methodData.placeNotation,
   );
   final MethodViewerTab initialTab;
+  final int? initialPlaceBell;
 
   @override
   State<StatefulWidget> createState() => MethodViewerState();
@@ -180,6 +190,7 @@ class MethodViewerState extends State<MethodViewer>
   @override
   void initState() {
     super.initState();
+    focusBell = widget.initialPlaceBell;
     _tabController = TabController(
       vsync: this,
       length: tabs.length,

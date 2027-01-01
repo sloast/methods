@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
 import 'package:methods/core/review.dart';
+import 'package:methods/ui/method.dart';
 import 'package:provider/provider.dart';
 
 import '../core/method.dart';
@@ -50,14 +51,10 @@ class _ReviewPageState extends State<ReviewPage> {
         scheduler: scheduler,
         method: m,
         card: c,
+        onSave: () => nextCard(),
       );
       controller?.addListener(() => setState(() {}));
     });
-  }
-
-  Future<void> review(fsrs.Scheduler scheduler) async {
-    controller!.saveReview();
-    await nextCard();
   }
 
   @override
@@ -75,105 +72,8 @@ class _ReviewPageState extends State<ReviewPage> {
         child: controller != null
             ? switch (controller.step) {
                 .learning => Text('new'),
-
                 .reviewing => ReviewPlaceBell(controller: controller),
-
-                .done => Column(
-                  spacing: 32,
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: Text(
-                          controller.errors == 0
-                              ? "OK"
-                              : "${controller.errors} errors",
-                          style: context.textTheme.displayMedium?.copyWith(
-                            color: controller.errors == 0
-                                ? Colors.green
-                                : Colors.red,
-                          ),
-                        ),
-                      ),
-                    ),
-                    FilledButton.tonalIcon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size(120, 60),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: .all(.circular(16)),
-                        ),
-                        textStyle: context.textTheme.labelLarge,
-                      ),
-                      onPressed: () => review(scheduler),
-                      icon: Icon(Icons.check),
-                      label: Text('Continue'),
-                    ),
-                    Container(
-                      alignment: .center,
-                      padding: .only(bottom: 16),
-                      child: SegmentedButton<fsrs.Rating>(
-                        expandedInsets: EdgeInsets.symmetric(horizontal: 8),
-                        style: SegmentedButton.styleFrom(
-                          visualDensity: VisualDensity.standard,
-                          selectedForegroundColor: Colors.black,
-                          selectedBackgroundColor: switch (controller.rating) {
-                            .again => Colors.red.shade400,
-                            .hard => Colors.amber,
-                            .good => Colors.green,
-                            .easy => Colors.blue.shade400,
-                          },
-                          shape: RoundedRectangleBorder(
-                            borderRadius: .all(.circular(15)),
-                          ),
-                        ),
-                        selected: .of([controller.rating]),
-                        onSelectionChanged: (s) {
-                          setState(() => controller.rating = s.first);
-                        },
-                        showSelectedIcon: false,
-                        segments: fsrs.Rating.values
-                            .map(
-                              (r) => ButtonSegment(
-                                value: r,
-                                icon: Icon(switch (r) {
-                                  .again => Icons.replay_rounded,
-                                  .hard => Icons.warning_amber_rounded,
-                                  .good => Icons.thumb_up_rounded,
-                                  .easy => Icons.emoji_emotions_rounded,
-                                }),
-                                label: Column(
-                                  children: [
-                                    Text(r.name.capitalize(), softWrap: false),
-                                    Text(
-                                      (() {
-                                        final t = controller.reviewed
-                                            .elementAtOrNull(r.index);
-                                        if (t == null) {
-                                          return '-';
-                                        }
-                                        final (:card, :reviewLog) = t;
-                                        final time = card.due.difference(
-                                          reviewLog.reviewDateTime,
-                                        );
-                                        return time.format();
-                                      })(),
-                                      softWrap: false,
-                                      style: TextStyle(
-                                        fontWeight: .normal,
-                                        fontSize: context
-                                            .textTheme
-                                            .bodySmall
-                                            ?.fontSize,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                  ],
-                ),
+                .done => DonePage(controller: controller),
               }
             : Text('Loading...'),
       ),
@@ -225,6 +125,30 @@ class ReviewPlaceBell extends StatelessWidget {
       .blueline => DrawBlueline(controller: controller),
     };
   }
+}
+
+class QuestionHeader extends StatelessWidget {
+  final String name;
+  final int? placeBell;
+
+  const QuestionHeader({
+    super.key,
+    required this.name,
+    required this.placeBell,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .center,
+    children: [
+      Text(name, style: Theme.of(context).textTheme.headlineMedium),
+      if (placeBell != null)
+        Text(
+          '${ordinalString(placeBell! + 1)} place bell',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+    ],
+  );
 }
 
 class DrawBlueline extends StatefulWidget {
@@ -364,13 +288,9 @@ class _DrawBluelineState extends State<DrawBlueline> {
                       Column(
                         crossAxisAlignment: .center,
                         children: [
-                          Text(
-                            controller.name,
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                          Text(
-                            '${ordinalString(controller.placeBell + 1)} place bell',
-                            style: Theme.of(context).textTheme.titleMedium,
+                          QuestionHeader(
+                            name: controller.name,
+                            placeBell: controller.placeBell,
                           ),
                           MethodDiagram.review(
                             method: controller.parsed,
@@ -502,13 +422,9 @@ class NextPlaceBellState extends State<NextPlaceBell> {
         mainAxisAlignment: .end,
         spacing: 8,
         children: [
-          Text(
-            controller.name,
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          Text(
-            '${ordinalString(controller.placeBell + 1)} place bell',
-            style: Theme.of(context).textTheme.titleMedium,
+          QuestionHeader(
+            name: controller.name,
+            placeBell: controller.placeBell,
           ),
           Text("Which place bell is next?"),
           DefaultTextStyle(
@@ -570,6 +486,145 @@ class NextPlaceBellState extends State<NextPlaceBell> {
                   }(),
               ],
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class DonePage extends StatelessWidget {
+  const DonePage({super.key, required this.controller});
+
+  final ReviewController controller;
+
+  Widget methodViewPage(BuildContext context) => MethodViewPage(
+    method: controller.method,
+    initialPlaceBell: controller.placeBell,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: .symmetric(vertical: 8),
+      child: Column(
+        spacing: 8,
+        mainAxisAlignment: .spaceBetween,
+        children: [
+          QuestionHeader(
+            name: controller.name,
+            placeBell: controller.placeBell,
+          ),
+          Flexible(
+            child: GestureDetector(
+              onTap: () => context.push(methodViewPage),
+              child: MethodDiagram.grid(
+                method: controller.method.parse(),
+                focusBell: controller.placeBell,
+              ),
+            ),
+          ),
+          Divider(indent: 32, endIndent: 32),
+          Center(
+            child: Text(
+              controller.errors == 0
+                  ? "Perfect"
+                  : "${controller.errors} errors",
+              style: context.textTheme.displayMedium?.copyWith(
+                color: controller.errors == 0 ? Colors.green : Colors.red,
+              ),
+            ),
+          ),
+          Divider(indent: 32, endIndent: 32),
+          Row(
+            mainAxisAlignment: .spaceEvenly,
+            children: [
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: Size(120, 60),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: .all(.circular(16)),
+                  ),
+                ),
+                onPressed: () => context.push(methodViewPage),
+                label: Text("View method"),
+                icon: Icon(Icons.open_in_new),
+              ),
+              FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                  minimumSize: Size(120, 60),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: .all(.circular(16)),
+                  ),
+                ),
+                onPressed: () => controller.saveReview(),
+                icon: Icon(Icons.check),
+                label: Text('Save and continue'),
+              ),
+            ],
+          ),
+          SizedBox(),
+          Container(
+            alignment: .center,
+            child: SegmentedButton<fsrs.Rating>(
+              expandedInsets: EdgeInsets.symmetric(horizontal: 8),
+              style: SegmentedButton.styleFrom(
+                visualDensity: VisualDensity.standard,
+                selectedForegroundColor: Colors.black,
+                selectedBackgroundColor: switch (controller.rating) {
+                  .again => Colors.red.shade400,
+                  .hard => Colors.amber,
+                  .good => Colors.green,
+                  .easy => Colors.blue.shade400,
+                },
+                shape: RoundedRectangleBorder(
+                  borderRadius: .all(.circular(15)),
+                ),
+              ),
+              selected: .of([controller.rating]),
+              onSelectionChanged: (s) {
+                controller.rating = s.first;
+              },
+              showSelectedIcon: false,
+              segments: fsrs.Rating.values
+                  .map(
+                    (r) => ButtonSegment(
+                      value: r,
+                      icon: Icon(switch (r) {
+                        .again => Icons.replay_rounded,
+                        .hard => Icons.warning_amber_rounded,
+                        .good => Icons.thumb_up_rounded,
+                        .easy => Icons.emoji_emotions_rounded,
+                      }),
+                      label: Column(
+                        children: [
+                          Text(r.name.capitalize(), softWrap: false),
+                          Text(
+                            (() {
+                              final t = controller.reviewed.elementAtOrNull(
+                                r.index,
+                              );
+                              if (t == null) {
+                                return '-';
+                              }
+                              final (:card, :reviewLog) = t;
+                              final time = card.due.difference(
+                                reviewLog.reviewDateTime,
+                              );
+                              return time.format();
+                            })(),
+                            softWrap: false,
+                            style: TextStyle(
+                              fontWeight: .normal,
+                              fontSize: context.textTheme.bodySmall?.fontSize,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
         ],
       ),
     );

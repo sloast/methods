@@ -113,7 +113,7 @@ class ReviewController extends ChangeNotifier implements QuestionController {
   Future<void> saveReview() async {
     final selected = reviewed[rating.index];
     await Future.wait([
-      repo.updateCard(card.id, card: selected.card),
+      repo.updateCard(card.id, card: selected.card, learned: true),
       repo.createReviewLog(selected.reviewLog),
     ]);
     onSave();

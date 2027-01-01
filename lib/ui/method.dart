@@ -468,27 +468,29 @@ class CardEntry extends StatelessWidget {
     }),
     subtitle: Row(
       spacing: 8,
-      children: [
-        Text(
-          'D: ${card.card.difficulty?.toStringAsFixed(2)}',
-          style: .new(
-            color: card.card.difficulty.map((c) => colormap(1 - c / 10)),
-          ),
-        ),
-        Text(
-          'S: ${card.card.stability?.toStringAsFixed(2)}',
-          style: .new(
-            color: card.card.stability.map((c) => colormap(log(c) / 8)),
-          ),
-        ),
-        Text(
-          'R: ${scheduler.getCardRetrievability(card.card, currentDateTime: DateTime.now().add(.new(days: 365))).toStringAsFixed(2)}',
-          style: .new(
-            color: card.card.stability.map((c) => colormap(log(c) / 8)),
-          ),
-        ),
-        Text('due: ${card.card.due.difference(.now()).format(bi: true)}'),
-      ],
+      children: card.learned
+          ? [
+              Text(
+                'D: ${card.card.difficulty?.toStringAsFixed(2)}',
+                style: .new(
+                  color: card.card.difficulty.map((c) => colormap(1 - c / 10)),
+                ),
+              ),
+              Text(
+                'S: ${card.card.stability?.toStringAsFixed(2)}',
+                style: .new(
+                  color: card.card.stability.map((c) => colormap(log(c) / 8)),
+                ),
+              ),
+              Text(
+                'R: ${scheduler.getCardRetrievability(card.card, currentDateTime: DateTime.now().add(.new(days: 365))).toStringAsFixed(2)}',
+                style: .new(
+                  color: card.card.stability.map((c) => colormap(log(c) / 8)),
+                ),
+              ),
+              Text('due: ${card.card.due.difference(.now()).format(bi: true)}'),
+            ]
+          : [Text("Not yet learned")],
     ),
     value: !card.paused,
     onChanged: (value) async {

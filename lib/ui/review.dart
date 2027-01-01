@@ -71,7 +71,7 @@ class _ReviewPageState extends State<ReviewPage> {
       body: SafeArea(
         child: controller != null
             ? switch (controller.step) {
-                .learning => Text('new'),
+                .learning => LearnPage(controller: controller),
                 .reviewing => ReviewPlaceBell(controller: controller),
                 .done => DonePage(controller: controller),
               }
@@ -79,6 +79,83 @@ class _ReviewPageState extends State<ReviewPage> {
       ),
     );
   }
+}
+
+class LearnPage extends StatelessWidget {
+  const LearnPage({super.key, required this.controller});
+
+  final ReviewController controller;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisAlignment: .spaceBetween,
+      crossAxisAlignment: .center,
+      spacing: 8,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: context.colorScheme.primaryContainer,
+          ),
+          padding: .all(16),
+          child: Row(
+            spacing: 8,
+            mainAxisAlignment: .center,
+            children: [
+              Icon(Icons.school, color: context.colorScheme.onPrimaryContainer),
+              Text(
+                "New card",
+                style: context.textTheme.titleMedium?.copyWith(
+                  color: context.colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Flexible(
+          child: Column(
+            mainAxisSize: .min,
+            children: [
+              QuestionHeader(
+                name: controller.name,
+                placeBell: controller.placeBell,
+              ),
+              Flexible(
+                child: MethodDiagram.grid(
+                  method: controller.parsed,
+                  focusBell: controller.placeBell,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          alignment: .center,
+          decoration: BoxDecoration(
+            color: context.colorScheme.surfaceContainer,
+          ),
+          padding: .all(8),
+          child: Column(
+            mainAxisSize: .min,
+            children: [
+              Text("Place bell order", style: context.textTheme.titleMedium),
+              PlaceBellOrder(bells: controller.parsed.placeBellOrder),
+            ],
+          ),
+        ),
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(
+            minimumSize: Size(120, 60),
+            shape: RoundedRectangleBorder(borderRadius: .all(.circular(16))),
+          ),
+          onPressed: controller.done,
+          icon: Icon(Icons.check),
+          label: Text("Continue"),
+        ),
+        SizedBox(),
+      ],
+    ),
+  );
 }
 
 class PracticePage extends StatefulWidget {
@@ -427,25 +504,8 @@ class NextPlaceBellState extends State<NextPlaceBell> {
             placeBell: controller.placeBell,
           ),
           Text("Which place bell is next?"),
-          DefaultTextStyle(
-            style: context.textTheme.headlineMedium!.copyWith(
-              fontWeight: .bold,
-            ),
-            child: Row(
-              mainAxisSize: .min,
-              spacing: 8,
-              children: [
-                Text(
-                  "${controller.placeBell + 1}",
-                  style: .new(color: MethodPainter.color(controller.placeBell)),
-                ),
-                Icon(Icons.arrow_forward_rounded, fontWeight: .bold),
-                Text("?", style: .new(color: Colors.grey)),
-              ],
-            ),
-          ),
+          PlaceBellOrder(bells: [controller.placeBell, null]),
           SizedBox(height: 32),
-
           for (int i = 0; i < 4 || i * 3 < method.stage; i++)
             Row(
               spacing: 8,
@@ -490,6 +550,28 @@ class NextPlaceBellState extends State<NextPlaceBell> {
       ),
     );
   }
+}
+
+class PlaceBellOrder extends StatelessWidget {
+  const PlaceBellOrder({super.key, required this.bells});
+
+  final List<int?> bells;
+
+  @override
+  Widget build(BuildContext context) => DefaultTextStyle(
+    style: context.textTheme.headlineMedium!.copyWith(fontWeight: .bold),
+    child: Wrap(
+      crossAxisAlignment: .center,
+      spacing: bells.length > 8 ? 4 : 8,
+      runSpacing: 8,
+      children: <Widget>[
+        for (final n in bells)
+          n != null
+              ? Text("${n + 1}", style: .new(color: MethodPainter.color(n)))
+              : Text("?", style: .new(color: Colors.grey)),
+      ].intersperse(const Icon(Icons.arrow_forward_rounded, fontWeight: .bold)),
+    ),
+  );
 }
 
 class DonePage extends StatelessWidget {

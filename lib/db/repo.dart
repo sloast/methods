@@ -176,7 +176,7 @@ class Repository {
           type: .placeBell,
           placeBell: x,
           paused: false,
-          learned: true,
+          learned: false,
         ),
       ),
     );

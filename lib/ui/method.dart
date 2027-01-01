@@ -378,61 +378,62 @@ class InfoPanel extends StatelessWidget {
       ),
     );
 
-    return Container(
+    return ListView(
       padding: .symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: .start,
-        spacing: 8,
-        children: [
-          Header(text: "Basic info"),
-          TileGroup(
-            children: [
-              entry("Name", methodData.name, copy: true),
-              entry("Place notation", methodData.placeNotation, copy: true),
-              entry(
-                "Stage",
-                "${methodData.stage} (${stageName(methodData.stage)})",
-              ),
-              if (methodData.libraryId != null)
+      children: [
+        Column(
+          crossAxisAlignment: .start,
+          spacing: 8,
+          children: [
+            Header(text: "Basic info"),
+            TileGroup(
+              children: [
+                entry("Name", methodData.name, copy: true),
+                entry("Place notation", methodData.placeNotation, copy: true),
                 entry(
-                  "Complib ID",
-                  methodData.libraryId,
-                  onTap: () {
-                    final url = Uri.parse(
-                      "https://complib.org/method/${methodData.libraryId!}",
-                    );
-                    launchUrl(url);
-                  },
-                  trailingIcon: Icon(Icons.open_in_new_rounded),
+                  "Stage",
+                  "${methodData.stage} (${stageName(methodData.stage)})",
                 ),
-              if (method != null) entry("Local ID", method?.id),
-            ],
-          ),
-          Header(text: "Details"),
-          TileGroup(
-            children: [
-              entry("Place bell order", toRowString(parsed.placeBellOrder)),
-              entry("Lead end", toRowString(parsed.leadEnd ?? [])),
-            ],
-          ),
-          Header(text: "Stats"),
-          TileGroup(
-            children: [
-              row([
-                entry("Lead", "${parsed.length} rows"),
-                entry(
-                  "Course",
-                  "$courseLength rows / ${courseLength ~/ parsed.length} leads",
-                ),
-              ]),
-              row([
-                entry("Hunt bells", "${parsed.huntBells.length}"),
-                entry("Working bells", "${parsed.insideBells.length}"),
-              ]),
-            ],
-          ),
-        ],
-      ),
+                if (methodData.libraryId != null)
+                  entry(
+                    "Complib ID",
+                    methodData.libraryId,
+                    onTap: () {
+                      final url = Uri.parse(
+                        "https://complib.org/method/${methodData.libraryId!}",
+                      );
+                      launchUrl(url);
+                    },
+                    trailingIcon: Icon(Icons.open_in_new_rounded),
+                  ),
+              ],
+            ),
+            Header(text: "Details"),
+            TileGroup(
+              children: [
+                entry("Place bell order", toRowString(parsed.placeBellOrder)),
+                entry("Lead end", toRowString(parsed.leadEnd ?? [])),
+              ],
+            ),
+            Header(text: "Stats"),
+            TileGroup(
+              children: [
+                row([
+                  entry("Lead", "${parsed.length} rows"),
+                  entry(
+                    "Course",
+                    "$courseLength rows / ${courseLength ~/ parsed.length} leads",
+                  ),
+                ]),
+                row([
+                  entry("Hunt bells", "${parsed.huntBells.length}"),
+                  entry("Working bells", "${parsed.insideBells.length}"),
+                ]),
+              ],
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

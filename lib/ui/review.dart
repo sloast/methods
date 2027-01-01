@@ -4,17 +4,17 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
-import 'package:methods/core/review.dart';
-import 'package:methods/ui/method.dart';
 import 'package:provider/provider.dart';
 
 import '../core/method.dart';
 import '../core/model.dart';
 import '../core/prefs.dart';
+import '../core/review.dart';
 import '../db/repo.dart';
 import '../util/util.dart';
 
 import 'diagram.dart';
+import 'method.dart';
 
 class ReviewPage extends StatefulWidget {
   const ReviewPage({super.key});

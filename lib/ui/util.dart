@@ -113,3 +113,41 @@ class CustomPageViewScrollPhysics extends ScrollPhysics {
     return Tolerance(distance: 1, velocity: 100);
   }
 }
+
+class StageIcon extends StatelessWidget {
+  const StageIcon(this.stage, {super.key, this.child});
+
+  final int stage;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: switch (stage) {
+        4 => Colors.pink.shade200,
+        5 => Colors.purple,
+        6 => Colors.indigoAccent,
+        7 => Colors.cyan,
+        8 => Colors.green.shade600,
+        9 => Colors.lightGreen.shade300,
+        10 => Colors.yellow,
+        11 => Colors.orange,
+        12 => Colors.red,
+        _ => Colors.grey,
+      },
+      borderRadius: .circular(8),
+    ),
+    child: SizedBox.square(
+      dimension: 32,
+      child: Center(
+        child:
+            child ??
+            Text(
+              '$stage',
+              textAlign: .center,
+              style: .new(fontSize: 18, fontWeight: .w900, color: Colors.black),
+            ),
+      ),
+    ),
+  );
+}

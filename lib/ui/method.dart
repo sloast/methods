@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:fsrs/fsrs.dart' as fsrs;
-import 'package:methods/ui/util.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,6 +16,7 @@ import '../util/util.dart';
 import 'diagram.dart';
 import 'edit.dart';
 import 'review.dart';
+import 'util.dart';
 
 class MethodViewPage extends StatefulWidget {
   MethodViewPage({super.key, required Method method, this.initialTab})
@@ -524,19 +524,6 @@ class FocusButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class CustomPageViewScrollPhysics extends ScrollPhysics {
-  const CustomPageViewScrollPhysics({super.parent});
-
-  @override
-  CustomPageViewScrollPhysics applyTo(ScrollPhysics? ancestor) {
-    return CustomPageViewScrollPhysics(parent: buildParent(ancestor)!);
-  }
-
-  @override
-  SpringDescription get spring =>
-      SpringDescription.withDampingRatio(mass: .2, stiffness: 100, ratio: 1);
 }
 
 class ScalableDiagram extends StatefulWidget {

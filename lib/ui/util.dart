@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:methods/util/util.dart';
+
+import '../util/util.dart';
 
 class Header extends StatelessWidget {
   const Header({
@@ -92,5 +93,23 @@ class GroupedTile extends StatelessWidget {
       return Padding(padding: padding!, child: w);
     }
     return w;
+  }
+}
+
+class CustomPageViewScrollPhysics extends ScrollPhysics {
+  const CustomPageViewScrollPhysics({super.parent});
+
+  @override
+  CustomPageViewScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return CustomPageViewScrollPhysics(parent: buildParent(ancestor)!);
+  }
+
+  @override
+  SpringDescription get spring =>
+      SpringDescription.withDampingRatio(mass: .2, stiffness: 100, ratio: 1);
+
+  @override
+  Tolerance toleranceFor(ScrollMetrics metrics) {
+    return Tolerance(distance: 1, velocity: 100);
   }
 }

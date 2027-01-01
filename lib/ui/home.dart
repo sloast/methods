@@ -4,7 +4,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
-import 'package:methods/ui/util.dart';
 import 'package:provider/provider.dart';
 
 import '../core/library.dart';
@@ -17,6 +16,7 @@ import '../util/util.dart';
 import 'edit.dart';
 import 'method.dart';
 import 'review.dart';
+import 'util.dart';
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});
@@ -56,6 +56,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   late final MethodLibrary methodLibrary = context.read();
 
   final searchController = TextEditingController();
+  final _pageController = PageController();
   String? searchQuery;
   late Future<List<(Method, int)>> decks;
   late List<MethodData> libraryMethods = methodLibrary.search("");
@@ -66,15 +67,13 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
     setState(() {
       decks = repo.listDecksAndDueCount();
     });
-    if (currentTab == .methods) runSearch();
   }
 
-  void goto(HomePageTab tab) {
-    currentTab = tab;
-    reload();
-  }
+  void goto(HomePageTab tab) => gotoIndex(tab.index);
 
-  void gotoIndex(int index) => goto(HomePageTab.values[index]);
+  void gotoIndex(int index) {
+    _pageController.jumpToPage(index);
+  }
 
   void runSearch([String? query]) {
     final q = (searchQuery = query ?? searchQuery ?? '').toLowerCase();
@@ -106,6 +105,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     searchController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -381,11 +381,20 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
               )
             : Text(currentTab.dest.label),
       ),
-      body: SafeArea(
-        child: switch (currentTab) {
-          .decks => decksPage,
-          .methods => methodsPage,
-          .options => settingsPage,
+      body: PageView(
+        controller: _pageController,
+        physics: CustomPageViewScrollPhysics(),
+        children: [
+          for (final t in HomePageTab.values)
+            switch (t) {
+              .decks => decksPage,
+              .methods => methodsPage,
+              .options => settingsPage,
+            },
+        ],
+        onPageChanged: (inx) {
+          currentTab = HomePageTab.values[inx];
+          reload();
         },
       ),
       floatingActionButton: FloatingActionButton.extended(

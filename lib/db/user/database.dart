@@ -77,8 +77,10 @@ class UserDatabase extends _$UserDatabase {
     return res;
   }
 
-  Future<List<(Method, int)>> listDecksAndDueCount() async {
-    final cardCount = cards.id.count();
+  Future<List<({Method method, int toReview, int toLearn})>>
+  listDecksAndDueCount() async {
+    final reviewCount = cards.id.count(filter: cards.learned);
+    final learnCount = cards.id.count(filter: cards.learned.not());
     final res =
         await ((methods.select()..where((m) => m.hasDeck)).join([
                 leftOuterJoin(
@@ -86,10 +88,18 @@ class UserDatabase extends _$UserDatabase {
                   cards.method.equalsExp(methods.id) & cardFilter,
                 ),
               ])
-              ..addColumns([cardCount])
+              ..addColumns([reviewCount, learnCount])
               ..groupBy([methods.id]))
             .get();
-    return res.map((r) => (r.readTable(methods), r.read(cardCount)!)).toList();
+    return res
+        .map(
+          (r) => (
+            method: r.readTable(methods),
+            toReview: r.read(reviewCount)!,
+            toLearn: r.read(learnCount)!,
+          ),
+        )
+        .toList();
   }
 
   Future<(Card, Method)?> nextCard({bool unlearned = true}) async {

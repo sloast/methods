@@ -58,7 +58,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   final searchController = TextEditingController();
   final _pageController = PageController();
   String? searchQuery;
-  late Future<List<(Method, int)>> decks;
+  late Future<List<DeckWithCounts>> decks;
   late List<MethodData> libraryMethods = methodLibrary.search("");
 
   HomePageTab currentTab = .decks;
@@ -169,35 +169,46 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
             ),
           );
         }
-        Widget elem(Method m, int i) => ListTile(
-          leading: stageIcon(m.data.stage),
-          title: Text(m.data.name),
-          subtitle: Text(
-            "$i to review",
-            style: .new(
-              color: switch (i) {
-                0 => Colors.grey,
-                _ => Colors.greenAccent,
-              },
+        Widget elem(DeckWithCounts d) {
+          final m = d.method;
+          return ListTile(
+            leading: stageIcon(m.data.stage),
+            title: Text(m.data.name),
+            subtitle: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: "${d.toReview} to review${d.toLearn > 0 ? ',' : ''}",
+                    style: .new(
+                      color: switch (d.toReview) {
+                        0 => Colors.grey,
+                        _ => Colors.greenAccent,
+                      },
+                    ),
+                  ),
+                  if (d.toLearn > 0)
+                    TextSpan(
+                      text: " ${d.toLearn} to learn",
+                      style: .new(color: Colors.cyanAccent),
+                    ),
+                ],
+              ),
             ),
-          ),
-          onTap: () =>
-              context.push((_) => MethodViewPage(method: m)).then(reload),
-          trailing: IconButton(
-            icon: Icon(Icons.settings),
-            onPressed: () => context
-                .push((_) => MethodViewPage(method: m, initialTab: .deck))
-                .then(reload),
-          ),
-        );
+            onTap: () =>
+                context.push((_) => MethodViewPage(method: m)).then(reload),
+            trailing: IconButton(
+              icon: Icon(Icons.settings),
+              onPressed: () => context
+                  .push((_) => MethodViewPage(method: m, initialTab: .deck))
+                  .then(reload),
+            ),
+          );
+        }
 
         return ListView(
           padding: .all(16),
           children: [
-            TileGroup(
-              children:
-                  snapshot.data?.map((t) => elem(t.$1, t.$2)).toList() ?? [],
-            ),
+            TileGroup(children: snapshot.data?.map(elem).toList() ?? []),
           ],
         );
       },

@@ -6,6 +6,8 @@ import '../core/model.dart' as m;
 import '../util/util.dart';
 import 'user/database.dart';
 
+typedef DeckWithCounts = ({m.Method method, int toReview, int toLearn});
+
 class Repository {
   UserDatabase udb;
 
@@ -75,10 +77,11 @@ class Repository {
     return (await udb.listDecks()).map(toMethod).toList();
   }
 
-  Future<List<(m.Method, int)>> listDecksAndDueCount() async {
-    return (await udb.listDecksAndDueCount())
-        .map2((m, c) => (m.toMethod(), c))
-        .toList();
+  Future<List<DeckWithCounts>> listDecksAndDueCount() async {
+    return [
+      for (final e in await udb.listDecksAndDueCount())
+        (method: e.method.toMethod(), toReview: e.toReview, toLearn: e.toLearn),
+    ];
   }
 
   Future<m.Method> createDeck(
